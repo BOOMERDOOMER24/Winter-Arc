@@ -30,13 +30,15 @@ A gist `PATCH` only touches the files it names. Old cached clients only ever rew
   app: "winter-arc-profiles",
   profiles: { <name>: {
     v: 1, ts,
-    sec:  { "<localStorage key>": { v, ts } },   // wa-profile, wa-mymeals, wa-weights, wa-lifts,
+    sec:  { "<localStorage key>": { v, ts } },   // wa-profile, wa-mymeals, wa-mygoal, wa-myprotein, wa-weights, wa-lifts,
                                                  // wa-liftnames, wa-shop, wa-recent, wa-rot
     days: { "YYYY-MM-DD": { v: <wa-meals day>, ts } }
   } }
 }
 ```
 New shared data (library #7, people #5, …) gets **its own file or goes into the profiles file, never into the board file**.
+
+**Personal targets (PR #11):** `wa-mygoal` = `[{from, kcal, ts}]` (kcal 0 = back to the shared target from that day); a day without a personal entry uses `goalHistory`. Everyone's board column is judged by *their own* target, read from `profiles[name].sec["wa-mygoal"]`. Clients older than #11 still judge everyone by the shared goal. `wa-myprotein` = grams (0 = none). Protein is display only, not scored: ticked meals store grams in `day._p {mealId: g}` at tick time, off-plan entries carry optional `p`.
 
 **Privacy (Thom's decision):** every account is readable by everyone with the token. That's intended.
 

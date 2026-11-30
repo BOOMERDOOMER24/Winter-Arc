@@ -154,6 +154,8 @@
   .fuelbar .track{height:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-top:7px}
   .fuelbar .fill{height:100%;background:var(--accent);width:0;transition:width .25s ease;border-radius:6px}
   .fuelbar.hit .big{color:var(--good)} .fuelbar.hit .fill{background:var(--good)}
+  .fuelbar.prot .big{font-size:20px;color:var(--fuel)} .fuelbar.prot .fill{background:var(--fuel)}
+  .fuelbar.prot.hit .big{color:var(--good)} .fuelbar.prot.hit .fill{background:var(--good)}
   .fuelbar .left{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px}
 
   ul.chk{list-style:none;padding:0;margin:0}
@@ -197,7 +199,7 @@
   .xrow{display:flex;gap:8px;flex-wrap:nowrap}
   .xrow .tx{flex:1;min-width:0}
   .xrow input{min-width:0}
-  .xrow input[type=number]{width:84px;flex:none}
+  .xrow input[type=number]{width:72px;flex:none}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .chip{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:var(--body)}
   .chip .mono{color:var(--accent);margin-left:4px;font-size:11.5px}
@@ -279,6 +281,23 @@
       <div class="track"><div class="fill" id="fbFill"></div></div>
       <div class="left" id="fbLeft"></div>
     </div>
+    <div class="fuelbar prot" id="protbar" hidden>
+      <div class="num"><span class="big" id="pbNow">0</span><span class="goal">/ <span id="pbGoal">0</span> g protein</span></div>
+      <div class="track"><div class="fill" id="pbFill"></div></div>
+      <div class="left" id="pbLeft"></div>
+    </div>
+    <div class="field" style="margin:-4px 0 12px"><button class="btn ghost" id="tgToggle">My targets</button></div>
+    <div class="card pad" id="tgWrap" hidden>
+      <div class="field col">
+        <label class="fl" for="tgKcal">My daily kcal target</label>
+        <input type="number" class="tx" id="tgKcal" inputmode="numeric" min="1000" max="8000" step="50" placeholder="">
+        <label class="fl" for="tgProt" style="margin-top:6px">My daily protein goal (g, optional)</label>
+        <input type="number" class="tx" id="tgProt" inputmode="numeric" min="20" max="400" step="5" placeholder="e.g. 140">
+      </div>
+      <p class="sub" style="margin:6px 0 0">Leave kcal empty to use the shared target. Your target counts from today; past days keep theirs. The challenge judges everyone by their own target.</p>
+      <div class="field" style="margin-top:8px"><button class="btn" id="tgSave">Save</button><button class="btn ghost" id="tgCancel">Cancel</button></div>
+      <p class="sub" id="tgMsg" role="status" style="min-height:16px;margin:4px 0 0;font-size:12px"></p>
+    </div>
 
     <p class="eyebrow">Today's meals — tap as you eat</p>
     <div class="card pad">
@@ -296,6 +315,7 @@
       <div class="xrow">
         <input type="text" class="tx" id="xName" placeholder="What? e.g. Döner" aria-label="Food name">
         <input type="number" id="xKc" inputmode="numeric" min="1" max="5000" placeholder="kcal" aria-label="Calories">
+        <input type="number" id="xP" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)" style="width:72px">
         <button class="btn" id="xAdd">Add</button>
       </div>
       <div class="chips" id="xRecent"></div>
@@ -329,7 +349,7 @@
         <div class="field"><button class="btn" id="syncConnect">Connect</button><button class="btn ghost" id="syncForget" hidden>Disconnect</button></div>
       </div>
       <div class="field col" style="margin-top:10px">
-        <label class="fl">Shared daily target (kcal) — changes it for both of you</label>
+        <label class="fl">Shared default target (kcal) — for everyone without their own</label>
         <div class="field"><input type="number" id="goalIn" inputmode="numeric" min="1000" max="8000" step="50" aria-label="Shared daily kcal target" style="flex:1"><button class="btn ghost" id="goalSave">Set</button></div>
       </div>
       <p id="syncMsg" class="sub" role="status" aria-live="polite" style="min-height:16px;margin-top:4px"></p>
@@ -410,7 +430,7 @@
      LS.set on a SYNC_KEYS key (or wa-meals, per day) records a change timestamp so the
      account profile in the gist can be merged per section / per day (newest wins).
      LS.raw writes without stamping — used when applying data that came from the gist. */
-  var SYNC_KEYS=["wa-profile","wa-mymeals","wa-weights","wa-lifts","wa-liftnames","wa-shop","wa-recent","wa-rot"];
+  var SYNC_KEYS=["wa-profile","wa-mymeals","wa-mygoal","wa-myprotein","wa-weights","wa-lifts","wa-liftnames","wa-shop","wa-recent","wa-rot"];
   function isEmptyVal(v){return v==null||(Array.isArray(v)&&!v.length)||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length);}
   var LS={get:function(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f;}catch(e){return f;}},
           raw:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
@@ -548,8 +568,8 @@
     var ms=myMeals(),tot=0,el=$("eatMeals");el.innerHTML="";
     if(!ms.length)el.innerHTML='<p class="empty">No meal plan yet. Add your own meals below.</p>';
     ms.forEach(function(m){tot+=m.kc;var d=document.createElement("div");d.className="meal";
-      d.innerHTML='<div class="mh"><b>'+esc(m.nm)+'</b><span class="kc">'+m.kc+' kcal</span></div>'+(m.ds?'<p>'+esc(m.ds)+'</p>':'');el.appendChild(d);});
-    $("eatKcal").textContent=tot.toLocaleString();$("eatGoal").textContent=GOAL.toLocaleString();
+      d.innerHTML='<div class="mh"><b>'+esc(m.nm)+'</b><span class="kc">'+m.kc+' kcal'+(m.p>0?' · '+m.p+'g':'')+'</span></div>'+(m.ds?'<p>'+esc(m.ds)+'</p>':'');el.appendChild(d);});
+    $("eatKcal").textContent=tot.toLocaleString();$("eatGoal").textContent=myGoal().toLocaleString();
     $("eatNotes").value=prof().eatNotes||"";$("eatSaved").textContent="";
   }
   $("eatEdit").addEventListener("click",function(){show("meals");if($("edWrap").hidden)$("edToggle").click();$("edWrap").scrollIntoView({block:"start"});});
@@ -740,6 +760,29 @@
     var gi=$("goalIn");if(gi)gi.value=GOAL;
   }
   LS.set("wa-goalhist",GOAL_HIST);
+  /* ---------- personal targets ----------
+     wa-mygoal = [{from,kcal,ts}] (kcal 0 = back to the shared target from that day); synced in profiles.
+     Others' histories come from gist profiles -> wa-pgoals {name: hist} (local cache, not synced).
+     Days without a personal entry use the shared goal history. */
+  function personalHist(name){
+    var me=LS.get("wa-myname","You")||"You";
+    var h=name===me?LS.get("wa-mygoal",[]):(LS.get("wa-pgoals",{})[name]||[]);
+    return Array.isArray(h)?h.slice().sort(function(a,b){return a.from<b.from?-1:a.from>b.from?1:0;}):[];
+  }
+  function goalForPerson(name,d){
+    var h=personalHist(name),v=0;
+    for(var i=0;i<h.length;i++){if(h[i]&&h[i].from<=d)v=+h[i].kcal||0;else break;}
+    return v>0?v:goalFor(d);
+  }
+  function myName_(){return LS.get("wa-myname","You")||"You";}
+  function myGoal(){return goalForPerson(myName_(),todayISO());}
+  function hasOwnGoal(){var h=personalHist(myName_()),v=0,t=todayISO();h.forEach(function(e){if(e.from<=t)v=+e.kcal||0;});return v>0;}
+  function setMyGoal(kcal){
+    var t=clampFrom(todayISO()),h=LS.get("wa-mygoal",[]);if(!Array.isArray(h))h=[];
+    h=h.filter(function(e){return e&&e.from!==t;});h.push({from:t,kcal:kcal,ts:Date.now()});
+    h.sort(function(a,b){return a.from<b.from?-1:1;});LS.set("wa-mygoal",h);
+  }
+  function myProtein(){var v=+LS.get("wa-myprotein",0);return v>0?v:0;}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function myMeals(){var m=LS.get("wa-mymeals",null);return Array.isArray(m)?m:[];}
   function findMeal(id){var a=myMeals().concat(LEGACY_MEALS);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
@@ -758,6 +801,12 @@
     (day&&day._x||[]).forEach(function(x){s+=+x.kc||0;});
     return s;
   }
+  function dayProtein(day){
+    var s=0,pm=(day&&day._p)||{};
+    Object.keys(pm).forEach(function(k){if(day[k])s+=+pm[k]||0;});
+    (day&&day._x||[]).forEach(function(x){s+=+x.p||0;});
+    return Math.round(s);
+  }
   function saveDay(s){s.all[s.t]=s.day;LS.set("wa-meals",s.all);updateFuel();pushMyDay();renderChallenge();}
   function renderMeals(){
     var st=mealState(),day=st.day;
@@ -766,21 +815,28 @@
     myMeals().forEach(function(m){
       var li=document.createElement("li"),lab=document.createElement("label");
       var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!day[m.id];
-      cb.addEventListener("change",function(){var s=mealState();s.day[m.id]=cb.checked?m.kc:false;saveDay(s);});
+      cb.addEventListener("change",function(){var s=mealState();s.day[m.id]=cb.checked?m.kc:false;
+        var pm=s.day._p||{};if(cb.checked&&m.p>0)pm[m.id]=m.p;else delete pm[m.id];
+        if(Object.keys(pm).length)s.day._p=pm;else delete s.day._p;saveDay(s);});
       var mi=document.createElement("div");mi.className="mi";
       mi.innerHTML='<span class="nm">'+esc(m.nm)+'</span>'+(m.ds?'<span class="ds">'+esc(m.ds)+'</span>':'');
-      var kc=document.createElement("span");kc.className="kc";kc.textContent=m.kc+" kcal";
+      var kc=document.createElement("span");kc.className="kc";kc.textContent=m.kc+" kcal"+(m.p>0?" · "+m.p+"g":"");
       lab.appendChild(cb);lab.appendChild(mi);lab.appendChild(kc);li.appendChild(lab);ul.appendChild(li);
     });
     renderExtras();updateFuel();
-    $("chTitle").innerHTML='<span>🔥</span><span><b>'+GOAL+' Challenge.</b> Nov 30 → Feb 28. Tick meals or log what you ate to hit the target each day.</span>';
+    $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> Nov 30 → Feb 28. Tick meals or log what you ate to hit the target each day.</span>';
   }
   function updateFuel(){
-    var tot=dayTotal(mealState().day),pct=Math.min(100,Math.round(tot/GOAL*100));
-    $("fbNow").textContent=tot.toLocaleString();$("fbGoal").textContent=GOAL;$("lgGoal").textContent=GOAL;
+    var G=myGoal(),day=mealState().day,tot=dayTotal(day),pct=Math.min(100,Math.round(tot/G*100));
+    $("fbNow").textContent=tot.toLocaleString();$("fbGoal").textContent=G;$("lgGoal").textContent=G;
     $("fbFill").style.width=pct+"%";
-    var hit=tot>=GOAL;$("fuelbar").className="fuelbar"+(hit?" hit":"");
-    $("fbLeft").textContent=hit?"✓ Target hit — nice.":(GOAL-tot).toLocaleString()+" kcal to go";
+    var hit=tot>=G;$("fuelbar").className="fuelbar"+(hit?" hit":"");
+    $("fbLeft").textContent=hit?"✓ Target hit — nice.":(G-tot).toLocaleString()+" kcal to go";
+    var P=myProtein(),pr=dayProtein(day),pb=$("protbar");pb.hidden=!P&&!pr;
+    $("pbNow").textContent=pr;$("pbGoal").textContent=P||"—";
+    $("pbFill").style.width=(P?Math.min(100,Math.round(pr/P*100)):0)+"%";
+    var ph=P&&pr>=P;pb.className="fuelbar prot"+(ph?" hit":"");
+    $("pbLeft").textContent=!P?"set a protein goal in My targets":(ph?"✓ Protein goal hit.":(P-pr)+" g protein to go");
   }
   $("mealReset").addEventListener("click",function(){
     var s=mealState();s.all[s.t]={};LS.set("wa-meals",s.all);renderMeals();pushMyDay();renderChallenge();
@@ -791,7 +847,7 @@
     var day=mealState().day,list=day._x||[],el=$("xList");el.innerHTML="";
     list.forEach(function(x,i){
       var row=document.createElement("div");row.className="entry";
-      row.innerHTML='<span>'+esc(x.nm)+'</span><span style="flex:1"></span><span class="mono" style="font-weight:600;color:var(--accent)">'+x.kc+' kcal</span>';
+      row.innerHTML='<span>'+esc(x.nm)+'</span><span style="flex:1"></span><span class="mono" style="font-weight:600;color:var(--accent)">'+x.kc+' kcal'+(x.p>0?' · '+x.p+'g':'')+'</span>';
       var del=document.createElement("button");del.className="del";del.setAttribute("aria-label","Remove "+x.nm);del.textContent="×";
       del.addEventListener("click",function(){var s=mealState();(s.day._x||[]).splice(i,1);saveDay(s);renderExtras();});
       row.appendChild(del);el.appendChild(row);
@@ -800,18 +856,20 @@
     LS.get("wa-recent",[]).forEach(function(r){
       var b=document.createElement("button");b.className="chip";
       b.innerHTML=esc(r.nm)+'<span class="mono">'+r.kc+'</span>';
-      b.addEventListener("click",function(){addExtra(r.nm,r.kc);});rc.appendChild(b);
+      b.addEventListener("click",function(){addExtra(r.nm,r.kc,r.p);});rc.appendChild(b);
     });
   }
-  function addExtra(nm,kc){
-    var s=mealState();(s.day._x=s.day._x||[]).push({nm:nm,kc:kc});saveDay(s);
+  function addExtra(nm,kc,p){
+    var e={nm:nm,kc:kc};if(p>0)e.p=p;
+    var s=mealState();(s.day._x=s.day._x||[]).push(e);saveDay(s);
     var rec=LS.get("wa-recent",[]).filter(function(r){return r.nm.toLowerCase()!==nm.toLowerCase();});
-    rec.unshift({nm:nm,kc:kc});LS.set("wa-recent",rec.slice(0,8));renderExtras();
+    rec.unshift(e);LS.set("wa-recent",rec.slice(0,8));renderExtras();
   }
   $("xAdd").addEventListener("click",function(){
     var nm=$("xName").value.trim(),kc=parseInt($("xKc").value,10);
     if(!nm){$("xName").focus();return;}if(isNaN(kc)||kc<1||kc>5000){$("xKc").focus();return;}
-    addExtra(nm,kc);$("xName").value="";$("xKc").value="";
+    var pg=parseInt($("xP").value,10);pg=(!isNaN(pg)&&pg>0&&pg<=300)?pg:0;
+    addExtra(nm,kc,pg);$("xName").value="";$("xKc").value="";$("xP").value="";
   });
 
   /* ---------- meal editor ---------- */
@@ -820,12 +878,13 @@
     var el=$("edList");el.innerHTML="";
     draft.forEach(function(m,i){
       var d=document.createElement("div");d.className="ed";
-      d.innerHTML='<div class="xrow"><input type="text" class="tx" placeholder="Meal name" aria-label="Meal name"><input type="number" inputmode="numeric" min="0" max="5000" placeholder="kcal" aria-label="kcal"><button class="del" aria-label="Remove meal">×</button></div><input type="text" class="tx" placeholder="Description (optional)" aria-label="Description" style="font-size:13px;padding:8px 12px">';
+      d.innerHTML='<div class="xrow"><input type="text" class="tx" placeholder="Meal name" aria-label="Meal name"><input type="number" inputmode="numeric" min="0" max="5000" placeholder="kcal" aria-label="kcal"><input type="number" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)"><button class="del" aria-label="Remove meal">×</button></div><input type="text" class="tx" placeholder="Description (optional)" aria-label="Description" style="font-size:13px;padding:8px 12px">';
       var ins=d.querySelectorAll("input");
-      ins[0].value=m.nm;ins[1].value=m.kc;ins[2].value=m.ds||"";
+      ins[0].value=m.nm;ins[1].value=m.kc||"";ins[2].value=m.p||"";ins[3].value=m.ds||"";
       ins[0].addEventListener("input",function(){m.nm=ins[0].value;});
       ins[1].addEventListener("input",function(){m.kc=parseInt(ins[1].value,10)||0;});
-      ins[2].addEventListener("input",function(){m.ds=ins[2].value;});
+      ins[2].addEventListener("input",function(){m.p=parseInt(ins[2].value,10)||0;});
+      ins[3].addEventListener("input",function(){m.ds=ins[3].value;});
       d.querySelector(".del").addEventListener("click",function(){draft.splice(i,1);renderEditor();});
       el.appendChild(d);
     });
@@ -836,9 +895,24 @@
   });
   $("edAdd").addEventListener("click",function(){draft.push({id:"m"+Date.now().toString(36),nm:"",kc:0,ds:""});renderEditor();});
   $("edSave").addEventListener("click",function(){
-    var clean=draft.filter(function(m){return m.nm.trim()&&m.kc>0;}).map(function(m){return {id:m.id,nm:m.nm.trim(),kc:m.kc,ds:(m.ds||"").trim()};});
+    var clean=draft.filter(function(m){return m.nm.trim()&&m.kc>0;}).map(function(m){var o={id:m.id,nm:m.nm.trim(),kc:m.kc,ds:(m.ds||"").trim()};if(m.p>0&&m.p<=300)o.p=m.p;return o;});
     if(!clean.length){alertless("Add at least one meal with a name and kcal.");return;}
     LS.set("wa-mymeals",clean);$("edWrap").hidden=true;renderMeals();
+  });
+  function fillTargets(){
+    $("tgKcal").value=hasOwnGoal()?myGoal():"";$("tgKcal").placeholder="shared: "+goalFor(todayISO());
+    $("tgProt").value=myProtein()||"";$("tgMsg").textContent="";
+  }
+  $("tgToggle").addEventListener("click",function(){var w=$("tgWrap");w.hidden=!w.hidden;if(!w.hidden)fillTargets();});
+  $("tgCancel").addEventListener("click",function(){$("tgWrap").hidden=true;});
+  $("tgSave").addEventListener("click",function(){
+    var kr=$("tgKcal").value.trim(),pr=$("tgProt").value.trim(),k=parseInt(kr,10),pg=parseInt(pr,10);
+    if(kr&&(isNaN(k)||k<1000||k>8000)){$("tgMsg").textContent="kcal target must be 1000–8000, or empty for the shared one.";$("tgKcal").focus();return;}
+    if(pr&&(isNaN(pg)||pg<20||pg>400)){$("tgMsg").textContent="Protein goal must be 20–400 g, or empty.";$("tgProt").focus();return;}
+    var want=kr?k:0;
+    if(want!==(hasOwnGoal()?myGoal():0))setMyGoal(want);
+    LS.set("wa-myprotein",pr?pg:0);
+    $("tgWrap").hidden=true;renderMeals();renderChallenge();
   });
   function alertless(m){$("fbLeft").textContent=m;}
 
@@ -853,7 +927,7 @@
     return out;
   }
   var CAL_VIEW=null;
-  function isHit(v,d){return v===true||(typeof v==="number"&&v>=goalFor(d));}
+  function isHit(v,d,n){return v===true||(typeof v==="number"&&v>=goalForPerson(n,d));}
   function renderChallenge(){
     var days=drange(CH_START,CH_END),t=todayISO();
     var mine=myTotals();
@@ -863,22 +937,22 @@
     var view=(CAL_VIEW&&board[CAL_VIEW])?CAL_VIEW:myName,vcol=view===myName?mine:(board[view]||{});
     var names=Object.keys(board).filter(function(n){return n!==myName;});names.unshift(myName);
     var vs=$("vsBox");vs.innerHTML="";
-    var scores=names.map(function(n){var h=board[n]||{},c=0;days.forEach(function(d){if(isHit(h[d],d))c++;});
-      var td=typeof h[t]==="number"?h[t]:(h[t]===true?GOAL:0);return {n:n,c:c,td:td};});
+    var scores=names.map(function(n){var h=board[n]||{},c=0;days.forEach(function(d){if(isHit(h[d],d,n))c++;});
+      var g=goalForPerson(n,t),td=typeof h[t]==="number"?h[t]:(h[t]===true?g:0);return {n:n,c:c,td:td,g:g};});
     var top=Math.max.apply(null,scores.map(function(s){return s.c;}));
     scores.sort(function(a,b){return b.c-a.c||b.td-a.td;});
     scores.forEach(function(s,i){
       var p=document.createElement("button");p.type="button";p.className="p"+(s.c===top&&top>0?" lead":"")+(s.n===view?" sel":"");
       p.setAttribute("aria-pressed",s.n===view?"true":"false");
       p.addEventListener("click",function(){CAL_VIEW=s.n;renderChallenge();});
-      p.innerHTML='<div class="rk">#'+(i+1)+(s.n===myName?' · you':'')+'</div><div class="who">'+esc(s.n||"—")+'</div><div class="sc">'+s.c+'</div><div class="sl">days hit</div><div class="td">today '+s.td.toLocaleString()+' / '+GOAL+'</div>';
+      p.innerHTML='<div class="rk">#'+(i+1)+(s.n===myName?' · you':'')+'</div><div class="who">'+esc(s.n||"—")+'</div><div class="sc">'+s.c+'</div><div class="sl">days hit</div><div class="td">today '+s.td.toLocaleString()+' / '+s.g+'</div>';
       vs.appendChild(p);
     });
     if(scores.length<2){var p=document.createElement("div");p.className="p";p.innerHTML='<div class="who">friends</div><div class="sc">—</div><div class="sl">connect to see</div>';vs.appendChild(p);}
     var grid=$("calGrid");grid.innerHTML="";
     days.forEach(function(d){
-      var v=vcol[d],kc=typeof v==="number"?v:(v===true?goalFor(d):0);
-      var cell=document.createElement("div"),future=d>t,hit=isHit(v,d);
+      var v=vcol[d],kc=typeof v==="number"?v:(v===true?goalForPerson(view,d):0);
+      var cell=document.createElement("div"),future=d>t,hit=isHit(v,d,view);
       cell.className="d"+(hit?" me-hit":"")+(d===t?" today":"")+(future?" future":"");
       cell.title=fmtDay(d)+": "+kc+" kcal";
       cell.innerHTML='<span class="dn">'+d.slice(8).replace(/^0/,"")+'</span><span class="mk">'+(hit?"✓":(future?"":(kc?(kc/1000).toFixed(1)+"k":"·")))+'</span>';
@@ -993,7 +1067,9 @@
     return readGist().then(function(r){
       // account profile first: pulls my plan/logs/days from the gist (new phone, second device)
       var me=SYNC.name||"You",profiles=(PROF_RAW.profiles&&typeof PROF_RAW.profiles==="object")?PROF_RAW.profiles:{};
-      var pm=mergeProfile(profiles[me]);
+      var pm=mergeProfile(profiles[me]),pg={};
+      Object.keys(profiles).forEach(function(n){var x=profiles[n]&&profiles[n].sec&&profiles[n].sec["wa-mygoal"];if(n!==me&&x&&Array.isArray(x.v))pg[n]=x.v;});
+      LS.raw("wa-pgoals",pg);
       MY_PROFILE=pm.profile;
       // goals: union of both histories; a newer goal from an old-version phone becomes an entry
       saveHist(foldLegacy(mergeHist(GOAL_HIST,r.goalHistory),r.goal,r.goalTs));
