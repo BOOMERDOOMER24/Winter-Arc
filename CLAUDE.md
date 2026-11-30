@@ -3,14 +3,15 @@
 Winter Arc is a static calorie and training challenge app for four friends. It's a single `index.html` on GitHub Pages, synced through a GitHub Gist, with no backend.
 Owner: Thom (`boomerdoomer24`). Contributors: Finn, Deniz, and their Claudes.
 
-## Before you do anything
+## Before you do anything (required, every session)
+**Read the documentation first.** Before writing any code, read this whole file and **`COORDINATION.md`**. Then confirm to your human that you've read them and summarise what's in progress.
 1. `git pull`, then read **`COORDINATION.md`**. It holds the rules, the gist data format, what's in progress, and the decisions so far.
 2. Check **In progress** there. If `index.html` is locked by someone else, don't edit it. Ask your human what to do instead, or work on something else.
 3. Tell your human what you plan to change before you start.
 
 ## How changes get in
-- `main` is protected and deploys straight to the live app. **Never push to `main`.**
-- Work on a branch named `<yourname>/<topic>` (e.g. `deniz/rest-timer`), open a **pull request**, and wait for review. Someone else approves it, then it gets merged.
+- `main` deploys straight to the live app. **Never push to `main` directly.**
+- Work on a branch named `<yourname>/<topic>` (e.g. `deniz/rest-timer`) and open a **pull request**. You may merge your own PR once you've checked it against the rules below and `COORDINATION.md` is updated.
 - One change at a time. Add yourself under *In progress* in `COORDINATION.md` in your PR (or in a tiny first PR), and remove the entry when you're done.
 - Small, clear commits. Keep PRs focused.
 

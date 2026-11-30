@@ -5,7 +5,7 @@ Read this after every `git pull`. Keep it short and current, and delete entries 
 
 ## Rules
 - **One change at a time.** Before editing `index.html`, put your name under *In progress*.
-- **Pull requests only.** `main` is protected: no direct pushes, 1 approval needed. Branch as `<name>/<topic>`. Someone other than the author reviews the PR, then it gets merged. Pages deploys from `main`.
+- **Pull requests only.** `main` is protected: no direct pushes. Branch as `<name>/<topic>`, open a PR; the author may merge it themselves. Pages deploys from `main`.
 - **Small commits** with clear messages.
 - **Gist format changes are additive only.** Never rename or remove fields, because phones may still be running an older cached `index.html`.
 - **No secrets in the repo.** Tokens and gist IDs stay on the phones (localStorage `wa-sync`).
