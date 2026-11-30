@@ -1,11 +1,11 @@
 # Coordination
 
-Shared notes for everyone working on Winter Arc: Finn, Thom, and their Claudes.
+Shared notes for everyone working on Winter Arc: Thom, Finn, Deniz, and their Claudes. New here? Read `CLAUDE.md` first.
 Read this after every `git pull`. Keep it short and current, and delete entries once they're done.
 
 ## Rules
 - **One change at a time.** Before editing `index.html`, put your name under *In progress*.
-- **Pull requests only.** Never push straight to `main`. The other side reviews the PR, then it gets merged. Pages deploys from `main`.
+- **Pull requests only.** `main` is protected: no direct pushes, 1 approval needed. Branch as `<name>/<topic>`. Someone other than the author reviews the PR, then it gets merged. Pages deploys from `main`.
 - **Small commits** with clear messages.
 - **Gist format changes are additive only.** Never rename or remove fields, because phones may still be running an older cached `index.html`.
 - **No secrets in the repo.** Tokens and gist IDs stay on the phones (localStorage `wa-sync`).
@@ -49,6 +49,8 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 ## In progress
 - Thom's Claude: polish PR (phone viewport, personal meal plans, layout fixes). **`index.html` locked** until it's merged.
 - Queued, in order: refactor/split (#3) → workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from #1/#4 reviews go in with the refactor.
+
+- Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
 
 ## Open ideas / questions
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
