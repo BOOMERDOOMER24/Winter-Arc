@@ -1,5 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f6">
 <title>Winter Arc</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -26,7 +31,8 @@
     color-scheme:dark;
   }
   *{box-sizing:border-box}
-  body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;font-size:15px;zoom:2.2}
+  [hidden]{display:none!important}
+  body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;font-size:15px;-webkit-text-size-adjust:100%}
   h1,h2,h3{font-family:var(--disp);text-wrap:balance;margin:0;line-height:1.08}
   .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
@@ -163,7 +169,7 @@
   ul.chk input:checked ~ .kc{color:var(--good)}
 
   /* challenge calendar */
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 6px}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;gap:4px;margin:4px 0 6px}
   .cal .d{aspect-ratio:1;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);line-height:1}
   .cal .d .dn{font-size:10px;color:var(--faint)}
   .cal .d .mk{font-size:13px;margin-top:2px;font-weight:600}
@@ -189,8 +195,9 @@
   /* custom entries + editor */
   input.tx{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-family:var(--body);font-size:15px}
   .xrow{display:flex;gap:8px;flex-wrap:nowrap}
-  .xrow .tx{flex:1}
-  .xrow input[type=number]{width:96px;flex:none}
+  .xrow .tx{flex:1;min-width:0}
+  .xrow input{min-width:0}
+  .xrow input[type=number]{width:84px;flex:none}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .chip{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:var(--body)}
   .chip .mono{color:var(--accent);margin-left:4px;font-size:11.5px}
@@ -217,7 +224,7 @@
   <!-- ===================== TODAY ===================== -->
   <section id="p-today" class="panel" role="tabpanel" aria-labelledby="t-today">
     <div class="banner" id="noteBanner" hidden></div>
-    <div class="hint" id="setupHint" hidden><b>Welcome!</b> This app is yours — set your goal weight in <b>Stats → My profile</b>, your split in <b>Train</b>, and your meals in <b>Meals</b>. Only the calorie challenge is shared.</div>
+    <div class="hint" id="setupHint" hidden><b>Welcome!</b> This app is yours — set your goal weight in <b>Stats → My profile</b>, your split in <b>Train</b>, and your meals in <b>Meals</b>. Connect in <b>Meals</b> to sync your section to your account and join the calorie challenge.</div>
 
     <div class="big">
       <div class="t"><div class="k">Bodyweight</div><div class="v" id="dashW">—</div><div class="d" id="dashWd">no entry yet</div></div>
@@ -255,7 +262,7 @@
     </div>
     <p class="eyebrow">My daily meals</p>
     <div class="card" id="eatMeals"></div>
-    <p class="sub" style="margin:-4px 0 12px">Edit these in <b>Meals → Edit my meals</b>.</p>
+    <div class="field" style="margin:-4px 0 12px"><button class="btn ghost" id="eatEdit">Edit my meals</button></div>
     <p class="eyebrow">My food notes</p>
     <div class="card pad">
       <textarea class="ta" id="eatNotes" rows="6" placeholder="Dinner rotation, tips, what to do on short days…" aria-label="Food notes" style="font-family:var(--body);font-size:14px"></textarea>
@@ -278,9 +285,9 @@
       <ul class="chk" id="mealList"></ul>
       <div class="field" style="margin-top:10px"><button class="btn ghost" id="mealReset">Reset today</button><button class="btn ghost" id="edToggle">Edit my meals</button></div>
       <div id="edWrap" hidden style="margin-top:10px">
-        <p class="sub" style="margin-top:0">Your meals only — your friend sets their own on their phone.</p>
+        <p class="sub" style="margin-top:0">Your own meals. Everyone sets their own; nobody else sees or changes yours.</p>
         <div id="edList"></div>
-        <div class="field" style="margin-top:8px"><button class="btn ghost" id="edAdd">+ Add meal</button><button class="btn" id="edSave">Save</button><button class="btn ghost" id="edDefault">Reset to plan</button></div>
+        <div class="field" style="margin-top:8px"><button class="btn ghost" id="edAdd">+ Add meal</button><button class="btn" id="edSave">Save</button></div>
       </div>
     </div>
 
@@ -539,11 +546,13 @@
   /* ---------- EAT ---------- */
   function renderEat(){
     var ms=myMeals(),tot=0,el=$("eatMeals");el.innerHTML="";
+    if(!ms.length)el.innerHTML='<p class="empty">No meal plan yet. Add your own meals below.</p>';
     ms.forEach(function(m){tot+=m.kc;var d=document.createElement("div");d.className="meal";
       d.innerHTML='<div class="mh"><b>'+esc(m.nm)+'</b><span class="kc">'+m.kc+' kcal</span></div>'+(m.ds?'<p>'+esc(m.ds)+'</p>':'');el.appendChild(d);});
     $("eatKcal").textContent=tot.toLocaleString();$("eatGoal").textContent=GOAL.toLocaleString();
     $("eatNotes").value=prof().eatNotes||"";$("eatSaved").textContent="";
   }
+  $("eatEdit").addEventListener("click",function(){show("meals");if($("edWrap").hidden)$("edToggle").click();$("edWrap").scrollIntoView({block:"start"});});
   var eatT=null;
   $("eatNotes").addEventListener("input",function(){clearTimeout(eatT);eatT=setTimeout(function(){var p=prof();p.eatNotes=$("eatNotes").value;saveProf(p);$("eatSaved").textContent="Saved ✓";},500);});
 
@@ -687,7 +696,8 @@
   /* ====================================================
      MEALS — personal meals + off-plan log toward a SHARED goal
      ==================================================== */
-  var DEFAULT_MEALS=[
+  // old shared plan: kept ONLY so days ticked with it before personal meals still count. Never shown.
+  var LEGACY_MEALS=[
     {id:"bf",nm:"Breakfast",kc:950,ds:"Cereal + oats, 250g yoghurt, banana + nuts + honey, glass of milk"},
     {id:"ln",nm:"Lunch",kc:750,ds:"Mensa protein dish + carb side + bread, or a quark bowl / eggs"},
     {id:"sh",nm:"Shake",kc:320,ds:"1 scoop in 300ml whole milk"},
@@ -731,8 +741,8 @@
   }
   LS.set("wa-goalhist",GOAL_HIST);
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  function myMeals(){var m=LS.get("wa-mymeals",null);return Array.isArray(m)&&m.length?m:DEFAULT_MEALS;}
-  function findMeal(id){var a=myMeals().concat(DEFAULT_MEALS);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+  function myMeals(){var m=LS.get("wa-mymeals",null);return Array.isArray(m)?m:[];}
+  function findMeal(id){var a=myMeals().concat(LEGACY_MEALS);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
   function mealState(){
     var all=LS.get("wa-meals",{}),t=todayISO();
     if(!all[t])all[t]={};
@@ -752,6 +762,7 @@
   function renderMeals(){
     var st=mealState(),day=st.day;
     var ul=$("mealList");ul.innerHTML="";
+    if(!myMeals().length)ul.innerHTML='<li class="empty">No meals yet. Tap <b>Edit my meals</b> to add your own.</li>';
     myMeals().forEach(function(m){
       var li=document.createElement("li"),lab=document.createElement("label");
       var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!day[m.id];
@@ -821,10 +832,9 @@
   }
   $("edToggle").addEventListener("click",function(){
     var w=$("edWrap");w.hidden=!w.hidden;
-    if(!w.hidden){draft=JSON.parse(JSON.stringify(myMeals()));renderEditor();}
+    if(!w.hidden){draft=JSON.parse(JSON.stringify(myMeals()));if(!draft.length)draft.push({id:"m"+Date.now().toString(36),nm:"",kc:0,ds:""});renderEditor();}
   });
   $("edAdd").addEventListener("click",function(){draft.push({id:"m"+Date.now().toString(36),nm:"",kc:0,ds:""});renderEditor();});
-  $("edDefault").addEventListener("click",function(){draft=JSON.parse(JSON.stringify(DEFAULT_MEALS));renderEditor();});
   $("edSave").addEventListener("click",function(){
     var clean=draft.filter(function(m){return m.nm.trim()&&m.kc>0;}).map(function(m){return {id:m.id,nm:m.nm.trim(),kc:m.kc,ds:(m.ds||"").trim()};});
     if(!clean.length){alertless("Add at least one meal with a name and kcal.");return;}

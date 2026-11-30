@@ -45,7 +45,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- Thom's Claude: finishing PR #6 (profiles moved to their own file + one-sync-at-a-time guard). **`index.html` locked** until it's merged. Thom asked Thom's Claude to do the pushes from now on.
+- Thom's Claude: polish PR (phone viewport, personal meal plans, layout fixes). **`index.html` locked** until it's merged.
 - Queued, in order: refactor/split (#3) → workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from #1/#4 reviews go in with the refactor.
 
 ## Open ideas / questions
