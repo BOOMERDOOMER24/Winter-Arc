@@ -179,6 +179,9 @@
   .cal .d.me-hit .mk{color:var(--good)}
   .cal .d.today{outline:2px solid var(--accent);outline-offset:-1px}
   .cal .d.future .dn{opacity:.4}
+  .cal .d.pick{cursor:pointer}
+  .cal .d.sel{outline:2px dashed var(--accent);outline-offset:-1px;background:var(--surface)}
+  .pastday{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px dashed var(--accent);border-radius:9px;font-size:14px}
   .callegend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:2px 0 10px;flex-wrap:wrap}
   .callegend b{color:var(--ink);font-weight:600}
   .vs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -276,6 +279,7 @@
   <section id="p-meals" class="panel" role="tabpanel" aria-labelledby="t-meals" hidden>
     <div class="banner fuel" id="chTitle"></div>
 
+    <div class="pastday" id="pastDay" hidden role="status"><span>✏️ Editing <b id="pastDayLbl"></b> — ticks and off-plan entries go to this day.</span><button class="btn ghost" id="pastDayBack">Back to today</button></div>
     <div class="fuelbar" id="fuelbar">
       <div class="num"><span class="big" id="fbNow">0</span><span class="goal">/ <span id="fbGoal">3000</span> kcal</span></div>
       <div class="track"><div class="fill" id="fbFill"></div></div>
@@ -299,10 +303,10 @@
       <p class="sub" id="tgMsg" role="status" style="min-height:16px;margin:4px 0 0;font-size:12px"></p>
     </div>
 
-    <p class="eyebrow">Today's meals — tap as you eat</p>
+    <p class="eyebrow" id="mealEyebrow">Today's meals — tap as you eat</p>
     <div class="card pad">
       <ul class="chk" id="mealList"></ul>
-      <div class="field" style="margin-top:10px"><button class="btn ghost" id="mealReset">Reset today</button><button class="btn ghost" id="edToggle">Edit my meals</button></div>
+      <div class="field" style="margin-top:10px"><button class="btn ghost" id="mealReset">Reset day</button><button class="btn ghost" id="edToggle">Edit my meals</button></div>
       <div id="edWrap" hidden style="margin-top:10px">
         <p class="sub" style="margin-top:0">Your own meals. Everyone sets their own; nobody else sees or changes yours.</p>
         <div id="edList"></div>
@@ -325,7 +329,7 @@
     <p class="eyebrow">Challenge · everyone's progress</p>
     <div class="vs" id="vsBox"></div>
     <div class="card pad">
-      <div class="callegend"><span><b>■</b> hit <span id="lgGoal">3000</span></span><span><b>·</b> missed / pending</span><span>numbers = kcal (k)</span><span>outline = today</span></div>
+      <div class="callegend"><span><b>■</b> hit <span id="lgGoal">3000</span></span><span><b>·</b> missed / pending</span><span>numbers = kcal (k)</span><span>outline = today</span><span>tap a past day to edit it</span></div>
       <div class="cal" id="calGrid"></div>
       <p class="sub" style="margin-top:4px" id="calSub"></p>
     </div>
@@ -786,8 +790,12 @@
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function myMeals(){var m=LS.get("wa-mymeals",null);return Array.isArray(m)?m:[];}
   function findMeal(id){var a=myMeals().concat(LEGACY_MEALS);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+  // day being edited in Meals: today by default; a past day picked on my calendar (never the future)
+  var SEL_DAY=null;
+  function selDay(){var t=todayISO();return SEL_DAY&&SEL_DAY<t?SEL_DAY:t;}
+  function setSelDay(d){SEL_DAY=(d&&d<todayISO())?d:null;}
   function mealState(){
-    var all=LS.get("wa-meals",{}),t=todayISO();
+    var all=LS.get("wa-meals",{}),t=selDay();
     if(!all[t])all[t]={};
     return {all:all,day:all[t],t:t};
   }
@@ -823,12 +831,15 @@
       var kc=document.createElement("span");kc.className="kc";kc.textContent=m.kc+" kcal"+(m.p>0?" · "+m.p+"g":"");
       lab.appendChild(cb);lab.appendChild(mi);lab.appendChild(kc);li.appendChild(lab);ul.appendChild(li);
     });
+    var sd=selDay(),past=sd!==todayISO();
+    $("pastDay").hidden=!past;$("pastDayLbl").textContent=past?fmtDay(sd):"";
+    $("mealEyebrow").textContent=past?"Meals on "+fmtDay(sd)+" — tick what you ate":"Today's meals — tap as you eat";
     renderExtras();updateFuel();
     $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> Nov 30 → Feb 28. Tick meals or log what you ate to hit the target each day.</span>';
   }
   function updateFuel(){
-    var G=myGoal(),day=mealState().day,tot=dayTotal(day),pct=Math.min(100,Math.round(tot/G*100));
-    $("fbNow").textContent=tot.toLocaleString();$("fbGoal").textContent=G;$("lgGoal").textContent=G;
+    var G=goalForPerson(myName_(),selDay()),day=mealState().day,tot=dayTotal(day),pct=Math.min(100,Math.round(tot/G*100));
+    $("fbNow").textContent=tot.toLocaleString();$("fbGoal").textContent=G;$("lgGoal").textContent=myGoal();
     $("fbFill").style.width=pct+"%";
     var hit=tot>=G;$("fuelbar").className="fuelbar"+(hit?" hit":"");
     $("fbLeft").textContent=hit?"✓ Target hit — nice.":(G-tot).toLocaleString()+" kcal to go";
@@ -914,6 +925,7 @@
     LS.set("wa-myprotein",pr?pg:0);
     $("tgWrap").hidden=true;renderMeals();renderChallenge();
   });
+  $("pastDayBack").addEventListener("click",function(){setSelDay(null);renderMeals();renderChallenge();});
   function alertless(m){$("fbLeft").textContent=m;}
 
   /* ---------- challenge window + calendar ---------- */
@@ -953,7 +965,11 @@
     days.forEach(function(d){
       var v=vcol[d],kc=typeof v==="number"?v:(v===true?goalForPerson(view,d):0);
       var cell=document.createElement("div"),future=d>t,hit=isHit(v,d,view);
-      cell.className="d"+(hit?" me-hit":"")+(d===t?" today":"")+(future?" future":"");
+      var pick=view===myName&&!future;
+      cell.className="d"+(hit?" me-hit":"")+(d===t?" today":"")+(future?" future":"")+(pick?" pick":"")+(pick&&d===selDay()&&d!==t?" sel":"");
+      if(pick){cell.setAttribute("role","button");cell.tabIndex=0;cell.setAttribute("aria-label","Edit "+fmtDay(d));
+        var go=function(){setSelDay(d);renderMeals();renderChallenge();$("p-meals").scrollIntoView({behavior:"smooth",block:"start"});};
+        cell.addEventListener("click",go);cell.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});}
       cell.title=fmtDay(d)+": "+kc+" kcal";
       cell.innerHTML='<span class="dn">'+d.slice(8).replace(/^0/,"")+'</span><span class="mk">'+(hit?"✓":(future?"":(kc?(kc/1000).toFixed(1)+"k":"·")))+'</span>';
       grid.appendChild(cell);

@@ -55,6 +55,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- Past days are editable from your own calendar (PR #14); edits sync like today's log.
 - Architecture stays: static `index.html` + GitHub Pages + Gist sync, no backend.
 - Goal is judged per day (goal history), so a new target doesn't change past days.
 - Race on simultaneous syncs (~1 s window) accepted for 4 users; self-heals on the next sync. On one device, syncs never overlap (in-flight guard).
