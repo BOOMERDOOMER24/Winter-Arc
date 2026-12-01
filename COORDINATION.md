@@ -47,6 +47,8 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
+- Thom (+ Claude): edit past days' calories (`thom/edit-past-days`): tap a past day on your own calendar to tick meals / log off-plan for that day. No gist format change.
+
 - Queued, in order: refactor/split (#3) → workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from #1/#4 reviews go in with the refactor.
 
 - Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
