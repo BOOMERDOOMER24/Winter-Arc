@@ -1,0 +1,54 @@
+/* Winter Arc — js/features/challenge.js
+   challenge window, scoreboard, calendars
+   Loaded as a classic script (shared global scope), in the order of APP_FILES in index.html. */
+"use strict";
+  /* ---------- challenge window + calendar ---------- */
+  var CH_START="2026-11-30", CH_END="2027-02-28";
+  function drange(a,b){var out=[],d=new Date(a+"T00:00"),e=new Date(b+"T00:00");
+    while(d<=e){out.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"));d.setDate(d.getDate()+1);}return out;}
+  // my daily kcal totals {date: kcal} — this is what gets shared
+  function myTotals(){
+    var out={},meals=LS.get("wa-meals",{});
+    Object.keys(meals).forEach(function(d){var s=dayTotal(meals[d]);if(s>0)out[d]=s;});
+    return out;
+  }
+  var CAL_VIEW=null;
+  function isHit(v,d,n){return v===true||(typeof v==="number"&&v>=goalForPerson(n,d));}
+  function renderChallenge(){
+    var days=drange(CH_START,CH_END),t=todayISO();
+    var mine=myTotals();
+    var board=LS.get("wa-board",{});
+    var myName=LS.get("wa-myname","You")||"You";
+    board[myName]=mine;
+    var view=(CAL_VIEW&&board[CAL_VIEW])?CAL_VIEW:myName,vcol=view===myName?mine:(board[view]||{});
+    var names=Object.keys(board).filter(function(n){return n!==myName;});names.unshift(myName);
+    var vs=$("vsBox");vs.innerHTML="";
+    var scores=names.map(function(n){var h=board[n]||{},c=0;days.forEach(function(d){if(isHit(h[d],d,n))c++;});
+      var g=goalForPerson(n,t),td=typeof h[t]==="number"?h[t]:(h[t]===true?g:0);return {n:n,c:c,td:td,g:g};});
+    var top=Math.max.apply(null,scores.map(function(s){return s.c;}));
+    scores.sort(function(a,b){return b.c-a.c||b.td-a.td;});
+    scores.forEach(function(s,i){
+      var p=document.createElement("button");p.type="button";p.className="p"+(s.c===top&&top>0?" lead":"")+(s.n===view?" sel":"");
+      p.setAttribute("aria-pressed",s.n===view?"true":"false");
+      p.addEventListener("click",function(){CAL_VIEW=s.n;renderChallenge();});
+      p.innerHTML='<div class="rk">#'+(i+1)+(s.n===myName?' · you':'')+'</div><div class="who">'+esc(s.n||"—")+'</div><div class="sc">'+s.c+'</div><div class="sl">days hit</div><div class="td">today '+s.td.toLocaleString()+' / '+s.g+'</div>';
+      vs.appendChild(p);
+    });
+    if(scores.length<2){var p=document.createElement("div");p.className="p";p.innerHTML='<div class="who">friends</div><div class="sc">—</div><div class="sl">connect to see</div>';vs.appendChild(p);}
+    var grid=$("calGrid");grid.innerHTML="";
+    days.forEach(function(d){
+      var v=vcol[d],kc=typeof v==="number"?v:(v===true?goalForPerson(view,d):0);
+      var cell=document.createElement("div"),future=d>t,hit=isHit(v,d,view);
+      var pick=view===myName&&!future;
+      cell.className="d"+(hit?" me-hit":"")+(d===t?" today":"")+(future?" future":"")+(pick?" pick":"")+(pick&&d===selDay()&&d!==t?" sel":"");
+      if(pick){cell.setAttribute("role","button");cell.tabIndex=0;cell.setAttribute("aria-label","Edit "+fmtDay(d));
+        var go=function(){setSelDay(d);renderMeals();renderChallenge();$("p-meals").scrollIntoView({behavior:"smooth",block:"start"});};
+        cell.addEventListener("click",go);cell.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});}
+      cell.title=fmtDay(d)+": "+kc+" kcal";
+      cell.innerHTML='<span class="dn">'+d.slice(8).replace(/^0/,"")+'</span><span class="mk">'+(hit?"✓":(future?"":(kc?(kc/1000).toFixed(1)+"k":"·")))+'</span>';
+      grid.appendChild(cell);
+    });
+    var done=days.filter(function(d){return d<=t;}).length;
+    $("calSub").textContent=(view===myName?"Your":view+"'s")+" calendar · Day "+Math.max(0,done)+" of "+days.length+" · "+(scores.filter(function(x){return x.n===view;})[0]||{c:0}).c+" hit · tap a name above to switch";
+  }
+

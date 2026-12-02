@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');
 const html=fs.readFileSync(process.env.F||require('path').join(__dirname,'..','index.html'),'utf8');
 let GIST=null;
 function boot(now,ls,name){
-  const dom=new JSDOM(html,{runScripts:"outside-only",url:"https://x.test/#meals"});
+  const dom=new JSDOM(require('./load').prep(html),{runScripts:"dangerously",url:"https://x.test/#meals"});
   const w=dom.window;
   const RealDate=w.Date;const fixed=new RealDate(now).getTime();
   class FDate extends RealDate{constructor(...a){a.length?super(...a):super(fixed);} static now(){return fixed;}}
@@ -15,8 +15,7 @@ function boot(now,ls,name){
     return {ok:true,json:async()=>({files:{'winter-arc-challenge.json':{content:JSON.stringify(GIST)}}})}; // profiles file absent: fine
   };
   w.scrollTo=()=>{};
-  const src=html.match(/<script>([\s\S]*)<\/script>/)[1];
-  w.eval(src);
+  require('./load').load(w,html);
   return w;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

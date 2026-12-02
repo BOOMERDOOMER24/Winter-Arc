@@ -1,0 +1,28 @@
+/* Winter Arc — js/features/shop.js
+   Shop tab
+   Loaded as a classic script (shared global scope), in the order of APP_FILES in index.html. */
+"use strict";
+  /* ---------- SHOP ---------- */
+  function renderShop(){
+    var p=prof(),checked=LS.get("wa-shop",{}),el=$("shList");el.innerHTML="";
+    if(!p.shop.length){el.innerHTML='<p class="empty">Your list is empty — add items below.</p>';return;}
+    var ul=document.createElement("ul");ul.className="buy";
+    p.shop.forEach(function(it,i){
+      var li=document.createElement("li"),lab=document.createElement("label");
+      var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!checked[it.id];
+      cb.addEventListener("change",function(){var c=LS.get("wa-shop",{});c[it.id]=cb.checked;LS.set("wa-shop",c);});
+      var tx=document.createElement("span");tx.className="txt";tx.textContent=it.nm;
+      var pr=document.createElement("span");pr.className="pr";pr.textContent=it.pr||"";
+      var del=document.createElement("button");del.className="del";del.setAttribute("aria-label","Remove "+it.nm);del.textContent="×";
+      del.addEventListener("click",function(ev){ev.preventDefault();var q=prof();q.shop.splice(i,1);saveProf(q);renderShop();});
+      lab.appendChild(cb);lab.appendChild(tx);lab.appendChild(pr);lab.appendChild(del);li.appendChild(lab);ul.appendChild(li);
+    });
+    el.appendChild(ul);
+  }
+  $("shAdd").addEventListener("click",function(){
+    var nm=$("shName").value.trim();if(!nm){$("shName").focus();return;}
+    var p=prof();p.shop.push({id:"s"+Date.now().toString(36),nm:nm,pr:$("shPr").value.trim()});saveProf(p);
+    $("shName").value="";$("shPr").value="";renderShop();
+  });
+  $("shUncheck").addEventListener("click",function(){LS.set("wa-shop",{});renderShop();});
+

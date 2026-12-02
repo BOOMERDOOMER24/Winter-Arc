@@ -1,0 +1,14 @@
+# Changelog
+
+One line per merged PR, newest first. Bump `APP_VERSION` (index.html) with every change to `css/` or `js/`.
+
+- **2026-12-02.1**: Refactor/split (#3): `index.html` → `css/app.css` + `js/` + `js/features/`, loader with `APP_VERSION`/`APP_FILES` (cache-busting), version in the footer, `ARCHITECTURE.md`, `tests/load.js`, `tests/smoke-tabs.test.js`. No behaviour change (identical DOM in every tab, all suites pass).
+- #15: Abort sync when a gist file can't be parsed (prevents board wipe).
+- #14: Edit calories on past days.
+- #12: Onboard Deniz: `CLAUDE.md` + coordination update.
+- #11: Personal kcal target + optional protein goal.
+- #9: Polish: phone layout + personal meal plans.
+- #6: Account sync: each person's section syncs to `winter-arc-profiles.json`.
+- #4: Personal sections + view anyone's calorie calendar.
+- #2: `COORDINATION.md`.
+- #1: Goal history: each day judged by the goal valid on that day.

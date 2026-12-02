@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');
 const html=fs.readFileSync(process.env.F||require('path').join(__dirname,'..','index.html'),'utf8');
 let GIST=null,writes=0,LAST_CH=null;const CH='winter-arc-challenge.json',PF='winter-arc-profiles.json';
 function boot(ls,name){
-  const dom=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/#today"});
+  const dom=new JSDOM(require('./load').prep(html),{runScripts:"dangerously",pretendToBeVisual:true,url:"https://x.test/#today"});
   const w=dom.window;
   for(const k in ls)w.localStorage.setItem(k,JSON.stringify(ls[k]));
   w.localStorage.setItem('wa-sync',JSON.stringify({token:'t',gist:'g'}));
@@ -18,7 +18,7 @@ function boot(ls,name){
     return {ok:true,json:async()=>({files})};
   };
   w.scrollTo=()=>{};const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+  require('./load').load(w,html);
   w._errs=errs;return w;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

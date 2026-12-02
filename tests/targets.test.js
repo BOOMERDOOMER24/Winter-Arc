@@ -4,7 +4,7 @@ const html=fs.readFileSync(process.env.F||require('path').join(__dirname,'..','i
 const CH='winter-arc-challenge.json',PF='winter-arc-profiles.json';
 let GIST=null;
 function boot(ls,name,hash){
-  const dom=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/#"+(hash||"meals")});
+  const dom=new JSDOM(require('./load').prep(html),{runScripts:"dangerously",pretendToBeVisual:true,url:"https://x.test/#"+(hash||"meals")});
   const w=dom.window;
   for(const k in ls)w.localStorage.setItem(k,JSON.stringify(ls[k]));
   w.localStorage.setItem('wa-sync',JSON.stringify({token:'t',gist:'g'}));
@@ -20,7 +20,7 @@ function boot(ls,name,hash){
   };
   w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
   const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);w._errs=errs;return w;
+  require('./load').load(w,html);w._errs=errs;return w;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const $=(w,id)=>w.document.getElementById(id);
