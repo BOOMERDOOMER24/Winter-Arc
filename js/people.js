@@ -34,16 +34,54 @@
     m[id]={name:String(name).trim(),ts:Date.now()};LS.raw("wa-people",m);PEOPLE_DIRTY=true;schedulePush();return id;}
   var PEOPLE_DIRTY=false;
   function myId(){return LS.get("wa-myid","")||"";}
+  /* SWITCHING PERSON — the bug fixed here (2026-12-02.9): tapping another name used to switch the
+     identity but KEEP this phone's data, so the next sync merged it into the other person's account
+     and overwrote their board column. Now a switch: 1) pushes the current person's latest data,
+     2) clears every personal key on this phone, 3) sets the new person, 4) pulls their account.
+     Never merge one person's local data into another account. */
+  var PERSONAL_KEYS=null;
+  function personalKeys(){
+    if(!PERSONAL_KEYS){PERSONAL_KEYS=SYNC_KEYS.concat(["wa-sects-ts","wa-live"]);
+      ITEM_MAPS.forEach(function(im){PERSONAL_KEYS.push(im.key,im.ts);});}
+    return PERSONAL_KEYS;
+  }
+  function wipePersonal(){personalKeys().forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
   function setMe(id){var p=personById(id);if(!p)return;LS.raw("wa-myid",id);LS.set("wa-myname",p.name);SYNC.name=p.name;reflectSync();}
-  // UI: "Who are you?" buttons + People list with add
+  function switchTo(id){
+    var cur=myId()||(SYNC.name?nameId(SYNC.name):"");
+    if(!cur||cur===id||(!myId()&&!SYNC.name)){setMe(id);renderPeople();if(SYNC.on)return syncOnce().then(function(){renderTab(curTab());});return Promise.resolve();}
+    var first=SYNC.on&&SYNC.name?syncOnce():Promise.resolve();
+    return first.then(function(){
+      wipePersonal();setMe(id);renderPeople();
+      return SYNC.on?syncOnce():null;
+    }).then(function(){renderTab(curTab());syncFlash("This phone is now "+SYNC.name+".");})
+      .catch(function(e){syncFlash("Switch failed ("+e.message+"). Nothing was mixed; try again.");});
+  }
+  var SWITCHING=false,ASK_SWITCH=null;
+  // UI: once this phone is someone, show "You are X" + a guarded "Switch person"
   function renderPeople(){
-    var box=$("peopleBox");if(!box)return;var me=myId(),ps=peopleList();
-    var h='<div class="chips" role="group" aria-label="Who are you?">';
-    ps.forEach(function(p){h+='<button class="chip'+(p.id===me?' on':'')+'" data-pid="'+esc(p.id)+'" aria-pressed="'+(p.id===me?"true":"false")+'">'+esc(p.name)+(p.id===me?' · you':'')+'</button>';});
-    h+='</div>';
-    if(!ps.length)h='<p class="empty">No people yet: connect once, or add the first person below.</p>';
+    var box=$("peopleBox");if(!box)return;var me=myId(),ps=peopleList(),mp=me&&personById(me);
+    var h="";
+    if(mp&&!SWITCHING){
+      h='<div class="field" style="align-items:center"><span>This phone is <b>'+esc(mp.name)+'</b></span><button class="btn ghost" id="pSwitch">Switch person…</button></div>';
+    }else{
+      if(mp)h+='<p class="sub" style="margin-top:0">⚠️ Only switch if <b>someone else</b> uses this phone now. '+esc(mp.name)+'\'s data stays safe in their account; this phone will then show the other person\'s data.</p>';
+      h+='<div class="chips" role="group" aria-label="Who are you?">';
+      ps.forEach(function(p){h+='<button class="chip'+(p.id===me?' on':'')+'" data-pid="'+esc(p.id)+'" aria-pressed="'+(p.id===me?"true":"false")+'">'+esc(p.name)+(p.id===me?' · you':'')+'</button>';});
+      h+='</div>';
+      if(ASK_SWITCH){var ap=personById(ASK_SWITCH);h+='<div class="field" style="align-items:center;margin-top:6px"><span>Make this phone <b>'+esc(ap?ap.name:"?")+'</b>?</span><button class="btn" id="pYes">Yes, switch</button><button class="btn ghost" id="pNo">Cancel</button></div>';}
+      else if(mp)h+='<div class="field" style="margin-top:6px"><button class="btn ghost" id="pNo">Cancel</button></div>';
+      if(!ps.length)h='<p class="empty">No people yet: connect once, or add the first person below.</p>';
+    }
     box.innerHTML=h;
-    [].forEach.call(box.querySelectorAll("[data-pid]"),function(b){b.addEventListener("click",function(){setMe(b.getAttribute("data-pid"));renderPeople();pullSync();});});
+    if($("pSwitch"))$("pSwitch").addEventListener("click",function(){SWITCHING=true;ASK_SWITCH=null;renderPeople();});
+    if($("pNo"))$("pNo").addEventListener("click",function(){SWITCHING=false;ASK_SWITCH=null;renderPeople();});
+    if($("pYes"))$("pYes").addEventListener("click",function(){var id=ASK_SWITCH;SWITCHING=false;ASK_SWITCH=null;switchTo(id);});
+    [].forEach.call(box.querySelectorAll("[data-pid]"),function(b){b.addEventListener("click",function(){
+      var id=b.getAttribute("data-pid");
+      if(!me){switchTo(id);return;}                 // first pick on this phone: nothing to protect
+      if(id===me){SWITCHING=false;renderPeople();return;}
+      ASK_SWITCH=id;renderPeople();});});
   }
   function tryAddPerson(name,force){
     name=String(name||"").trim();if(!name)return {msg:"Enter a name."};

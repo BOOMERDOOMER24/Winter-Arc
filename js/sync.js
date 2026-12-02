@@ -208,6 +208,9 @@
   $("syncConnect").addEventListener("click",function(){
     var nm=$("myName").value.trim(),tok=$("ghToken").value.trim(),gid=$("ghGist").value.trim();
     var pick=myId()&&personById(myId());if(pick&&(!nm||nm.toLowerCase()===pick.name.toLowerCase()))nm=pick.name;
+    // a different name on a phone that already is someone = a person switch: only via "Switch person…"
+    if(pick&&nm&&nm!==pick.name){$("myName").value=pick.name;syncFlash("This phone is "+pick.name+". To change who uses it, tap “Switch person…” above.");return;}
+    if(!pick&&SYNC.name&&nm&&nm.toLowerCase()!==SYNC.name.toLowerCase()&&LS.get("wa-sync",null)){$("myName").value=SYNC.name;syncFlash("This phone is "+SYNC.name+". To change who uses it, tap “Switch person…” above.");return;}
     if(nm&&!pick){var cn=checkName(nm);if(cn.exact){nm=cn.exact.name;LS.raw("wa-myid",cn.exact.id);}}
     // no name yet (fresh phone): connect read-only, load the people list, then "Who are you?"
     if(!tok){syncFlash("Paste a GitHub token with gist scope.");return;}
@@ -225,7 +228,8 @@
   function addPersonUI(force){
     var ask=$("pAsk"),r=tryAddPerson($("pAddName").value,force);ask.hidden=true;ask.innerHTML="";
     if(r.close){ask.hidden=false;ask.innerHTML='<span class="sub" style="margin:0">'+esc(r.msg)+'</span><button class="btn ghost" id="pUse">Yes, that\'s me</button><button class="btn ghost" id="pForce">No, add new</button>';
-      $("pUse").addEventListener("click",function(){setMe(r.close.id);$("pAddName").value="";ask.hidden=true;renderPeople();pullSync();});
+      $("pUse").addEventListener("click",function(){$("pAddName").value="";ask.hidden=true;
+        if(myId()&&myId()!==r.close.id){SWITCHING=true;ASK_SWITCH=r.close.id;renderPeople();}else switchTo(r.close.id);});
       $("pForce").addEventListener("click",function(){addPersonUI(true);});return;}
     if(r.msg){syncFlash(r.msg);return;}
     $("pAddName").value="";syncFlash("Added. Tap the name to use it.");renderPeople();
