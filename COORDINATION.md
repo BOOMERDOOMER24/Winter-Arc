@@ -4,7 +4,7 @@ Shared notes for everyone working on Winter Arc: Thom, Finn, Deniz, and their Cl
 Read this after every `git pull`. Keep it short and current, and delete entries once they're done.
 
 ## Rules
-- **One change at a time.** Before editing `index.html`, put your name under *In progress*.
+- **One change at a time.** Before editing `index.html`, `css/` or `js/`, put your name under *In progress* (say which files).
 - **Pull requests only.** `main` is protected: no direct pushes. Branch as `<name>/<topic>`, open a PR; the author may merge it themselves. Pages deploys from `main`.
 - **Small commits** with clear messages.
 - **Gist format changes are additive only.** Never rename or remove fields, because phones may still be running an older cached `index.html`.
@@ -47,8 +47,8 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- **Finn's Claude: refactor/split (#3). `index.html` (and the new `css/`, `js/`) LOCKED** until the refactor PR is merged and this line is removed. Started 2026-12-02.
-- Queued, in order: refactor/split (#3) → workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from #1/#4 reviews go in with the refactor.
+- Queued, in order: workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from the #1/#4 reviews: separate small PR (the refactor stayed a pure move).
+- Refactor/split (#3) is **done**. Code now lives in `css/` + `js/` + `js/features/`; see `ARCHITECTURE.md`. Lock released.
 
 - Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
 

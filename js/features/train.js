@@ -1,0 +1,50 @@
+/* Winter Arc — js/features/train.js
+   Train tab + split editor
+   Loaded as a classic script (shared global scope), in the order of APP_FILES in index.html. */
+"use strict";
+  /* ---------- TRAIN ---------- */
+  function renderTrain(){
+    var p=prof(),v=$("trainView");v.innerHTML="";
+    if(!p.split.length){v.innerHTML='<div class="hint">No training split yet. Tap <b>Edit my split</b> to add your days and exercises.</div>';return;}
+    p.split.forEach(function(d,i){
+      var c=document.createElement("div");c.className="card";
+      var h='<h3><span class="daytag">DAY '+(i+1)+'</span> '+esc(d.t||"")+'</h3>';
+      d.ex.forEach(function(e){h+='<div class="row"><span class="nm">'+esc(e.nm)+'</span>'+(e.rx?'<span class="rx">'+esc(e.rx)+'</span>':'')+(e.note?'<span class="note">'+esc(e.note)+'</span>':'')+'</div>';});
+      c.innerHTML=h;v.appendChild(c);
+    });
+  }
+  var trDraft=[];
+  function renderTrEditor(){
+    var box=$("trDays");box.innerHTML="";
+    trDraft.forEach(function(d,i){
+      var c=document.createElement("div");c.className="card pad";
+      c.innerHTML='<div class="xrow"><input type="text" class="tx" aria-label="Day name" placeholder="Day '+(i+1)+' name, e.g. Push"><button class="del" aria-label="Remove day">×</button></div><div class="exs"></div><button class="btn ghost" style="margin-top:8px">+ Exercise</button>';
+      var nm=c.querySelector("input");nm.value=d.t||"";nm.addEventListener("input",function(){d.t=nm.value;});
+      c.querySelector(".del").addEventListener("click",function(){trDraft.splice(i,1);renderTrEditor();});
+      var exs=c.querySelector(".exs");
+      d.ex.forEach(function(e,j){
+        var r=document.createElement("div");r.className="ed";
+        r.innerHTML='<div class="xrow"><input type="text" class="tx" placeholder="Exercise" aria-label="Exercise"><input type="text" class="tx" placeholder="3 × 8–10" aria-label="Sets × reps" style="flex:none;width:100px"><button class="del" aria-label="Remove exercise">×</button></div><input type="text" class="tx" placeholder="Note (optional)" aria-label="Note" style="font-size:13px;padding:8px 12px">';
+        var ins=r.querySelectorAll("input");ins[0].value=e.nm||"";ins[1].value=e.rx||"";ins[2].value=e.note||"";
+        ins[0].addEventListener("input",function(){e.nm=ins[0].value;});
+        ins[1].addEventListener("input",function(){e.rx=ins[1].value;});
+        ins[2].addEventListener("input",function(){e.note=ins[2].value;});
+        r.querySelector(".del").addEventListener("click",function(){d.ex.splice(j,1);renderTrEditor();});
+        exs.appendChild(r);
+      });
+      c.querySelector(".btn").addEventListener("click",function(){d.ex.push({nm:"",rx:"",note:""});renderTrEditor();});
+      box.appendChild(c);
+    });
+  }
+  $("trEdit").addEventListener("click",function(){trDraft=JSON.parse(JSON.stringify(prof().split));if(!trDraft.length)trDraft.push({t:"",ex:[{nm:"",rx:"",note:""}]});
+    $("trEditor").hidden=false;$("trainView").hidden=true;$("trEdit").hidden=true;renderTrEditor();});
+  function closeTr(){$("trEditor").hidden=true;$("trainView").hidden=false;$("trEdit").hidden=false;renderTrain();}
+  $("trAddDay").addEventListener("click",function(){trDraft.push({t:"",ex:[{nm:"",rx:"",note:""}]});renderTrEditor();});
+  $("trCancel").addEventListener("click",closeTr);
+  $("trSave").addEventListener("click",function(){
+    var p=prof();
+    p.split=trDraft.map(function(d){return {t:(d.t||"").trim(),ex:d.ex.filter(function(e){return (e.nm||"").trim();}).map(function(e){return {nm:e.nm.trim(),rx:(e.rx||"").trim(),note:(e.note||"").trim()};})};})
+      .filter(function(d){return d.t||d.ex.length;});
+    saveProf(p);closeTr();
+  });
+

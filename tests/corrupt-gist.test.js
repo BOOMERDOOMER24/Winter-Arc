@@ -7,10 +7,10 @@ const CH='winter-arc-challenge.json',PF='winter-arc-profiles.json';
 function run(files){
   return new Promise(res=>{
     let patched=0;
-    const dom=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/#meals"});const w=dom.window;
+    const dom=new JSDOM(require('./load').prep(html),{runScripts:"dangerously",pretendToBeVisual:true,url:"https://x.test/#meals"});const w=dom.window;
     w.localStorage.setItem('wa-sync',JSON.stringify({token:'t',gist:'g'}));w.localStorage.setItem('wa-myname','"Finn"');
     w.fetch=async(u,o={})=>{if(o.method==='PATCH'){patched++;return {ok:true,json:async()=>({})};}return {ok:true,json:async()=>({files})};};
-    w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+    w.scrollTo=()=>{};require('./load').load(w,html);
     setTimeout(()=>res({patched,msg:w.document.getElementById('syncMsg').textContent}),600);
   });
 }
