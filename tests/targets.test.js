@@ -26,6 +26,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const $=(w,id)=>w.document.getElementById(id);
 const L=(w,k)=>JSON.parse(w.localStorage.getItem(k));
 const t=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+const pickRecipe=(w,re)=>{w.document.getElementById("addMealBtn").click();[...w.document.querySelectorAll("#pickList .pick")].find(b=>re.test(b.textContent)).click();};
 const ok=(c,m)=>console.log((c?"PASS ":"FAIL ")+m);
 const score=(w,n)=>{const p=[...w.document.querySelectorAll('#vsBox .p')].find(p=>p.querySelector('.who').textContent===n);return p&&{c:p.querySelector('.sc').textContent,td:p.querySelector('.td').textContent};};
 (async()=>{
@@ -49,13 +50,13 @@ const score=(w,n)=>{const p=[...w.document.querySelectorAll('#vsBox .p')].find(p
   // protein: meal with protein ticked + off-plan with protein
   th.localStorage.setItem("wa-mymeals",JSON.stringify([{id:"m1",nm:"Quark bowl",kc:600,p:45}]));
   $(th,"t-eat").click();$(th,"t-meals").click();await wait(50);
-  const cb=th.document.querySelector("#mealList input[type=checkbox]");cb.checked=true;cb.dispatchEvent(new th.Event("change"));
+  pickRecipe(th,/Quark/);th.document.getElementById("addMealBtn").click();
   $(th,"xName").value="Shake";$(th,"xKc").value="300";$(th,"xP").value="30";$(th,"xAdd").click();await wait(50);
-  ok($(th,"pbNow").textContent==="75","protein total = 45 (ticked meal) + 30 (off-plan)");
+  ok($(th,"pbNow").textContent==="75","protein total = 45 (recipe) + 30 (something new)");
   ok(/65 g protein to go/.test($(th,"pbLeft").textContent),"protein to go shown");
   ok($(th,"fbNow").textContent==="3,800","kcal total unaffected by protein fields");
-  cb.checked=false;cb.dispatchEvent(new th.Event("change"));await wait(50);
-  ok($(th,"pbNow").textContent==="30","unticking removes that meal's protein");
+  [...th.document.querySelectorAll("#logList .logrow")].find(r=>/Quark/.test(r.textContent)).querySelector(".del").click();await wait(50);
+  ok($(th,"pbNow").textContent==="30","removing the recipe entry removes its protein");
   ok(L(th,"wa-recent")[0].p===30,"recent chip keeps protein");
   await wait(1500);
   // Finn (default target) sees Thom judged by Thom's own 2800

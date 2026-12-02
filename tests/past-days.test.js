@@ -26,6 +26,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const $=(w,id)=>w.document.getElementById(id);
 const L=(w,k)=>JSON.parse(w.localStorage.getItem(k));
 const t=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+const pickRecipe=(w,re)=>{w.document.getElementById("addMealBtn").click();[...w.document.querySelectorAll("#pickList .pick")].find(b=>re.test(b.textContent)).click();};
 const ok=(c,m)=>console.log((c?"PASS ":"FAIL ")+m);
 const score=(w,n)=>{const p=[...w.document.querySelectorAll('#vsBox .p')].find(p=>p.querySelector('.who').textContent===n);return p&&{c:p.querySelector('.sc').textContent,td:p.querySelector('.td').textContent};};
 const y=(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
@@ -39,13 +40,14 @@ const cellFor=(w,iso)=>[...w.document.querySelectorAll('#calGrid .d')].find(c=>c
   c.click();await wait(50);
   ok(!$(th,"pastDay").hidden,"past-day banner shown");
   ok($(th,"fbNow").textContent==="1,500","fuel bar shows yesterday's total");
-  const cb=th.document.querySelector("#mealList input[type=checkbox]");cb.checked=true;cb.dispatchEvent(new th.Event("change"));
+  // (meal log UI: recipes are logged from the + Add meal picker, not ticked)
+  pickRecipe(th,/./);th.document.getElementById("addMealBtn").click();
   $(th,"xName").value="Kebab";$(th,"xKc").value="700";$(th,"xAdd").click();await wait(1500);
-  ok(L(th,"wa-meals")[y]._x.length===2&&L(th,"wa-meals")[y].m1===900,"meal + off-plan saved to yesterday");
+  ok(L(th,"wa-meals")[y]._x.length===3&&L(th,"wa-meals")[y]._x.some(x=>x.rid==="m1"&&x.kc===900),"recipe + something new saved to yesterday");
   ok(L(th,"wa-meals")[t]._x.length===1,"today untouched");
   ok(GIST.board.Thom[y]===3100&&GIST.board.Thom[t]===500,"board updated for yesterday only");
   ok(GIST.board.Finn[y]===3100,"other columns untouched");
-  ok(GIST.profiles.Thom.days[y].v.m1===900,"edited day synced to account");
+  ok(GIST.profiles.Thom.days[y].v._x.some(x=>x.rid==="m1"),"edited day synced to account");
   ok(cellFor(th,y).classList.contains("me-hit"),"yesterday now counts as a hit");
   $(th,"pastDayBack").click();await wait(50);
   ok($(th,"pastDay").hidden&&$(th,"fbNow").textContent==="500","back to today");
