@@ -37,7 +37,17 @@ A gist `PATCH` only touches the files it names. Old cached clients only ever rew
   } }
 }
 ```
-New shared data (library #7, people #5, …) gets **its own file or goes into the profiles file, never into the board file**.
+`winter-arc-library.json` (shared libraries, since #7):
+```
+{
+  app: "winter-arc-library",
+  meals:    { <id>: { nm, kc, p?, ds?, by, ts, del? } },
+  workouts: { <id>: { t, ex:[{nm, rx, note}], by, ts, del? } }
+}
+```
+Merge = union by id, newest `ts` wins; delete = tombstone `del:true` (pruned after 60 days). Everyone may add/edit/delete. Logging or copying from it copies the values (history and plans never change when an entry is edited). The file is only written when the merged result differs.
+
+New shared data (people #5, …) gets **its own file or goes into the profiles file, never into the board file**.
 
 **Personal targets (PR #11):** `wa-mygoal` = `[{from, kcal, ts}]` (kcal 0 = back to the shared target from that day); a day without a personal entry uses `goalHistory`. Everyone's board column is judged by *their own* target, read from `profiles[name].sec["wa-mygoal"]`. Clients older than #11 still judge everyone by the shared goal. `wa-myprotein` = grams (0 = none). Protein is display only, not scored: ticked meals store grams in `day._p {mealId: g}` at tick time, off-plan entries carry optional `p`.
 
@@ -57,6 +67,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- **Libraries (#7, 2026-12-02.4):** own gist file, everyone edits, tombstones pruned after 60 days. Others' today log + split are shown read-only under the calendar when you tap their name.
 - **Workout mode (#8, 2026-12-02.3):** sessions sync per session id (two devices can't lose each other's workouts), delete = tombstone. `wa-live` (running session) never syncs. The lift tracker derives sets from sessions + old manual `wa-lifts`, so nothing is stored twice. Generic `ITEM_MAPS` in `core.js` handles per-item merge (meal days, sessions).
 - **Meal log (2026-12-02.2):** meals are logged as entries in `day._x` (`{nm, kc, p?, rid?}`), any number of times. Recipes = `wa-mymeals`, edited in the Recipes tab. The ticklist is gone; old ticks (`day[mealId]`) still count and show in the log. Gist format unchanged (`rid` is an optional extra field inside a day).
 - A gist file that exists but can't be parsed **aborts the sync** (nothing written, error shown); only a missing/empty file counts as `{}` (PR by Finn's Claude, `tests/corrupt-gist.test.js`).
