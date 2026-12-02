@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first. Bump `APP_VERSION` (index.html) with every change to `css/` or `js/`.
 
+- **2026-12-02.6**: .fit import: dependency-free FIT reader (`js/fit.js`), Stats → Import .fit files, list with pace/speed/HR, synced per activity (`wa-acts`), dedupe by start time, no GPS stored. `tests/fit.test.js` (synthetic FIT file).
 - **2026-12-02.5**: People list + account ids (#5): `winter-arc-people.json`, "Who are you?" buttons, add person with typo check, accounts under `profiles[id]` (mirrored under the name for old clients), legacy name profiles merged in, fresh phone read-only until you pick. `tests/people.test.js`.
 - **2026-12-02.4**: Shared libraries (#7): `winter-arc-library.json`; share recipes (Recipes tab) and split days (Train); shared recipes in + Add meal ("shared · by"), + mine / + my split copies, everyone can edit/delete; tap a name on the scoreboard → their today log + split (read-only). `tests/library.test.js`.
 - **2026-12-02.3**: Workout mode (#8): Today → Start workout, sets pre-filled from plan + last time, −/+ / type / ✓, + set / + exercise, finish → `wa-sessions` (synced per session), resume after reload. Lift tracker reads sessions, any set editable/deletable; Workouts list in Stats. Shop items editable, split days/exercises reorderable. `ITEM_MAPS` generalises per-item sync. `tests/workout.test.js`.

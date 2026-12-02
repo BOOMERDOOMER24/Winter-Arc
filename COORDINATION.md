@@ -33,7 +33,8 @@ A gist `PATCH` only touches the files it names. Old cached clients only ever rew
     sec:  { "<localStorage key>": { v, ts } },   // wa-profile, wa-mymeals, wa-mygoal, wa-myprotein, wa-weights, wa-lifts,
                                                  // wa-liftnames, wa-shop, wa-recent, wa-rot
     days: { "YYYY-MM-DD": { v: <wa-meals day>, ts } },
-    sessions: { <id>: { v: <workout session | {id, del:true}>, ts } }   // since workout mode (#8)
+    sessions: { <id>: { v: <workout session | {id, del:true}>, ts } },  // since workout mode (#8)
+    acts: { <id>: { v: <activity summary | {id, del:true}>, ts } }       // since .fit import (2026-12-02.6)
   } }
 }
 ```
@@ -75,6 +76,7 @@ New shared data gets **its own file or goes into the profiles file, never into t
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- **.fit import (2026-12-02.6):** Stats → Import .fit files (HealthFit/Garmin). Only the session summary is stored (`wa-acts`, synced per activity), never GPS. Id = start time, so re-importing doesn't duplicate.
 - **People (#5, 2026-12-02.5):** pick your name from the list (Meals → Shared board setup). Typed names are checked: same ignoring case → that person; 1 letter off (2 for names ≥ 6 letters) → "Did you mean …?", never merged automatically. A fresh phone without a name connects read-only until you pick.
 - **Libraries (#7, 2026-12-02.4):** own gist file, everyone edits, tombstones pruned after 60 days. Others' today log + split are shown read-only under the calendar when you tap their name.
 - **Workout mode (#8, 2026-12-02.3):** sessions sync per session id (two devices can't lose each other's workouts), delete = tombstone. `wa-live` (running session) never syncs. The lift tracker derives sets from sessions + old manual `wa-lifts`, so nothing is stored twice. Generic `ITEM_MAPS` in `core.js` handles per-item merge (meal days, sessions).

@@ -13,6 +13,7 @@ node tests/meal-log.test.js
 node tests/workout.test.js
 node tests/library.test.js
 node tests/people.test.js
+node tests/fit.test.js
 node tests/smoke-tabs.test.js     # every tab + editors, no script errors
 ```
 Every PR that touches logic, sync or stored data runs all of them and says so in the PR description.

@@ -116,7 +116,7 @@
   });
 
   /* ---------- BACKUP / EXPORT ---------- */
-  var BK_KEYS=["wa-weights","wa-lifts","wa-liftnames","wa-profile","wa-mymeals","wa-meals","wa-recent","wa-shop","wa-sessions"];
+  var BK_KEYS=["wa-weights","wa-lifts","wa-liftnames","wa-profile","wa-mymeals","wa-meals","wa-recent","wa-shop","wa-sessions","wa-acts"];
   function allData(){var d={app:"winter-arc",v:2};BK_KEYS.forEach(function(k){d[k]=LS.get(k,null);});
     // v1 field names, so an older app version can still restore weights/lifts
     d.weights=d["wa-weights"]||[];d.lifts=d["wa-lifts"]||{};return d;}
