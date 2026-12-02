@@ -3,7 +3,31 @@
    Loaded as a classic script (shared global scope), in the order of APP_FILES in index.html. */
 "use strict";
   /* ---------- challenge window + calendar ---------- */
-  var CH_START="2026-11-30", CH_END="2027-02-28";
+  /* ==================== CHALLENGE WINDOW: OPEN-ENDED ON PURPOSE ====================
+     Decision (Finn, 2026-12-02; see COORDINATION.md → Decisions): the challenge has NO end date.
+     It runs from CH_START for as long as the group wants.
+     → Do NOT set CH_END back to a date, and don't add code that assumes a fixed end
+       (fixed day counts, "x of N days", grids sized to a range), unless Finn AND Thom agree
+       in an issue first. tests/challenge-window.test.js fails if CH_END isn't null.
+     CH_END may only be a "YYYY-MM-DD" string or null; everything below handles both.
+     Scores always count every day from CH_START up to today (or CH_END, if one is ever set).
+     The calendar shows at most CAL_WEEKS weeks ending with the current week; older days
+     still count, they're just not drawn.
+     ================================================================================== */
+  var CH_START="2026-11-30", CH_END=null, CAL_WEEKS=13;
+  function isoOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  // days that count for the score: start … min(today, end)
+  function chScoreDays(){var t=todayISO(),e=CH_END&&CH_END<t?CH_END:t;return e<CH_START?[]:drange(CH_START,e);}
+  // days drawn in the calendar: whole weeks (Mon–Sun), last CAL_WEEKS weeks up to the current week
+  function chCalDays(){
+    var t=todayISO(),last=CH_END&&CH_END<t?CH_END:t,d=new Date(last+"T00:00");
+    d.setDate(d.getDate()+((7-d.getDay())%7));var end=isoOf(d);           // Sunday of that week
+    if(CH_END&&end>CH_END)end=CH_END;
+    var s=new Date(d);s.setDate(s.getDate()-(CAL_WEEKS*7-1));var start=isoOf(s);
+    if(start<CH_START)start=CH_START;
+    return drange(start,end);
+  }
+  function chLabel(){return fmtDay(CH_START)+(CH_END?" → "+fmtDay(CH_END):" → open-ended");}
   function drange(a,b){var out=[],d=new Date(a+"T00:00"),e=new Date(b+"T00:00");
     while(d<=e){out.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"));d.setDate(d.getDate()+1);}return out;}
   // my daily kcal totals {date: kcal} — this is what gets shared
@@ -15,7 +39,7 @@
   var CAL_VIEW=null;
   function isHit(v,d,n){return v===true||(typeof v==="number"&&v>=goalForPerson(n,d));}
   function renderChallenge(){
-    var days=drange(CH_START,CH_END),t=todayISO();
+    var days=chScoreDays(),cal=chCalDays(),t=todayISO();
     var mine=myTotals();
     var board=LS.get("wa-board",{});
     var myName=LS.get("wa-myname","You")||"You";
@@ -36,7 +60,7 @@
     });
     if(scores.length<2){var p=document.createElement("div");p.className="p";p.innerHTML='<div class="who">friends</div><div class="sc">—</div><div class="sl">connect to see</div>';vs.appendChild(p);}
     var grid=$("calGrid");grid.innerHTML="";
-    days.forEach(function(d){
+    cal.forEach(function(d){
       var v=vcol[d],kc=typeof v==="number"?v:(v===true?goalForPerson(view,d):0);
       var cell=document.createElement("div"),future=d>t,hit=isHit(v,d,view);
       var pick=view===myName&&!future;
@@ -49,8 +73,8 @@
       grid.appendChild(cell);
     });
     renderViewOther(view,myName);
-    var done=days.filter(function(d){return d<=t;}).length;
-    $("calSub").textContent=(view===myName?"Your":view+"'s")+" calendar · Day "+Math.max(0,done)+" of "+days.length+" · "+(scores.filter(function(x){return x.n===view;})[0]||{c:0}).c+" hit · tap a name above to switch";
+    var done=days.length;
+    $("calSub").textContent=(view===myName?"Your":view+"'s")+" calendar · Day "+Math.max(0,done)+(CH_END?" of "+drange(CH_START,CH_END).length:"")+(cal.length&&cal[0]>CH_START?" (last "+CAL_WEEKS+" weeks shown, all days count)":"")+" · "+(scores.filter(function(x){return x.n===view;})[0]||{c:0}).c+" hit · tap a name above to switch";
   }
 
   // read-only look at someone else's today + plan (from the profiles file, cached at sync as wa-pview)

@@ -73,9 +73,10 @@ New shared data gets **its own file or goes into the profiles file, never into t
 - Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
 
 ## Open ideas / questions
-- Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
+- *(none right now)*
 
 ## Decisions
+- **Challenge is open-ended (Finn, 2026-12-02.8).** `CH_END = null` in `js/features/challenge.js`: scores count every day from 2026-11-30 to today, the calendar shows the last 13 weeks. **Don't set an end date or add code that assumes one without Finn + Thom agreeing in an issue first.** `tests/challenge-window.test.js` guards it.
 - **.fit import (2026-12-02.6):** Stats → Import .fit files (HealthFit/Garmin). Only the session summary is stored (`wa-acts`, synced per activity), never GPS. Id = start time, so re-importing doesn't duplicate.
 - **People (#5, 2026-12-02.5):** pick your name from the list (Meals → Shared board setup). Typed names are checked: same ignoring case → that person; 1 letter off (2 for names ≥ 6 letters) → "Did you mean …?", never merged automatically. A fresh phone without a name connects read-only until you pick.
 - **Libraries (#7, 2026-12-02.4):** own gist file, everyone edits, tombstones pruned after 60 days. Others' today log + split are shown read-only under the calendar when you tap their name.
