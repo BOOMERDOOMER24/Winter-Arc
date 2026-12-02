@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <!-- version + file list live in ONE place (bump APP_VERSION on every merge; ?v= busts the iOS cache) -->
-<script id="app-head">var APP_VERSION="2026-12-02.1";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/goals.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
+<script id="app-head">var APP_VERSION="2026-12-02.2";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/goals.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
 
 <header>
   <div class="head-in">
@@ -17,7 +17,7 @@
     <div class="tabs" role="tablist" aria-label="Sections">
       <button class="tab" id="t-today" role="tab" aria-controls="p-today" aria-selected="true">Today</button>
       <button class="tab" id="t-train" role="tab" aria-controls="p-train" aria-selected="false">Train</button>
-      <button class="tab" id="t-eat" role="tab" aria-controls="p-eat" aria-selected="false">Eat</button>
+      <button class="tab" id="t-eat" role="tab" aria-controls="p-eat" aria-selected="false">Recipes</button>
       <button class="tab" id="t-meals" role="tab" aria-controls="p-meals" aria-selected="false">Meals</button>
       <button class="tab" id="t-shop" role="tab" aria-controls="p-shop" aria-selected="false">Shop</button>
       <button class="tab" id="t-stats" role="tab" aria-controls="p-stats" aria-selected="false">Stats</button>
@@ -61,13 +61,14 @@
 
   <!-- ===================== EAT (personal) ===================== -->
   <section id="p-eat" class="panel" role="tabpanel" aria-labelledby="t-eat" hidden>
-    <div class="stat">
-      <div><div class="n" id="eatKcal">—</div><div class="l">kcal planned</div></div>
-      <div><div class="n" id="eatGoal">—</div><div class="l">shared target</div></div>
-    </div>
-    <p class="eyebrow">My daily meals</p>
+    <p class="eyebrow">My recipes</p>
     <div class="card" id="eatMeals"></div>
-    <div class="field" style="margin:-4px 0 12px"><button class="btn ghost" id="eatEdit">Edit my meals</button></div>
+    <div class="field" style="margin:-4px 0 12px"><button class="btn ghost" id="edToggle">Edit recipes</button></div>
+    <div class="card pad" id="edWrap" hidden>
+      <p class="sub" style="margin-top:0">Your recipes show up under <b>+ Add meal</b> in Meals. Everyone has their own.</p>
+      <div id="edList"></div>
+      <div class="field" style="margin-top:8px"><button class="btn ghost" id="edAdd">+ Add recipe</button><button class="btn" id="edSave">Save</button></div>
+    </div>
     <p class="eyebrow">My food notes</p>
     <div class="card pad">
       <textarea class="ta" id="eatNotes" rows="6" placeholder="Dinner rotation, tips, what to do on short days…" aria-label="Food notes" style="font-family:var(--body);font-size:14px"></textarea>
@@ -79,7 +80,7 @@
   <section id="p-meals" class="panel" role="tabpanel" aria-labelledby="t-meals" hidden>
     <div class="banner fuel" id="chTitle"></div>
 
-    <div class="pastday" id="pastDay" hidden role="status"><span>✏️ Editing <b id="pastDayLbl"></b> — ticks and off-plan entries go to this day.</span><button class="btn ghost" id="pastDayBack">Back to today</button></div>
+    <div class="pastday" id="pastDay" hidden role="status"><span>✏️ Editing <b id="pastDayLbl"></b> — meals you add go to this day.</span><button class="btn ghost" id="pastDayBack">Back to today</button></div>
     <div class="fuelbar" id="fuelbar">
       <div class="num"><span class="big" id="fbNow">0</span><span class="goal">/ <span id="fbGoal">3000</span> kcal</span></div>
       <div class="track"><div class="fill" id="fbFill"></div></div>
@@ -103,27 +104,21 @@
       <p class="sub" id="tgMsg" role="status" style="min-height:16px;margin:4px 0 0;font-size:12px"></p>
     </div>
 
-    <p class="eyebrow" id="mealEyebrow">Today's meals — tap as you eat</p>
+    <p class="eyebrow" id="mealEyebrow">Today's log</p>
     <div class="card pad">
-      <ul class="chk" id="mealList"></ul>
-      <div class="field" style="margin-top:10px"><button class="btn ghost" id="mealReset">Reset day</button><button class="btn ghost" id="edToggle">Edit my meals</button></div>
-      <div id="edWrap" hidden style="margin-top:10px">
-        <p class="sub" style="margin-top:0">Your own meals. Everyone sets their own; nobody else sees or changes yours.</p>
-        <div id="edList"></div>
-        <div class="field" style="margin-top:8px"><button class="btn ghost" id="edAdd">+ Add meal</button><button class="btn" id="edSave">Save</button></div>
+      <div id="logList"></div>
+      <div class="field" style="margin-top:10px"><button class="btn" id="addMealBtn" aria-expanded="false" aria-controls="pickWrap">+ Add meal</button><button class="btn ghost" id="mealReset">Reset day</button></div>
+      <div id="pickWrap" hidden style="margin-top:12px">
+        <input type="search" class="tx" id="pickQ" placeholder="Search recipes &amp; past meals" aria-label="Search recipes and past meals">
+        <div id="pickList" class="picklist" role="list"></div>
+        <p class="fl" style="margin:12px 0 6px">Something new</p>
+        <div class="xrow">
+          <input type="text" class="tx" id="xName" placeholder="What? e.g. Döner" aria-label="Food name">
+          <input type="number" id="xKc" inputmode="numeric" min="1" max="5000" placeholder="kcal" aria-label="Calories">
+          <input type="number" id="xP" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)" style="width:72px">
+        </div>
+        <div class="field" style="margin-top:8px;align-items:center"><label class="savechk"><input type="checkbox" id="xSave"> Save as recipe</label><span style="flex:1"></span><button class="btn" id="xAdd">Log it</button></div>
       </div>
-    </div>
-
-    <p class="eyebrow">Off-plan — log something else</p>
-    <div class="card pad">
-      <div class="xrow">
-        <input type="text" class="tx" id="xName" placeholder="What? e.g. Döner" aria-label="Food name">
-        <input type="number" id="xKc" inputmode="numeric" min="1" max="5000" placeholder="kcal" aria-label="Calories">
-        <input type="number" id="xP" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)" style="width:72px">
-        <button class="btn" id="xAdd">Add</button>
-      </div>
-      <div class="chips" id="xRecent"></div>
-      <div id="xList" style="margin-top:6px"></div>
     </div>
 
     <p class="eyebrow">Challenge · everyone's progress</p>

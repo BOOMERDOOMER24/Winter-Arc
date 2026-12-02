@@ -1,5 +1,5 @@
 /* Winter Arc — js/features/meals.js
-   Meals tab: ticklist, off-plan log, meal editor, targets UI
+   Meals tab: day log (+ Add meal picker), recipe editor (shown in the Recipes tab), targets UI
    Loaded as a classic script (shared global scope), in the order of APP_FILES in index.html. */
 "use strict";
   /* ====================================================
@@ -41,26 +41,43 @@
     return Math.round(s);
   }
   function saveDay(s){s.all[s.t]=s.day;LS.set("wa-meals",s.all);updateFuel();pushMyDay();renderChallenge();}
+  /* ---------- day log ----------
+     A day's entries: ticked meals from the old ticklist (day[mealId] = kcal, still counted and
+     shown) + day._x = [{nm, kc, p?, rid?}] (rid = recipe id). New logs always go to _x, so the
+     same meal can be logged any number of times. Format unchanged for older clients. */
+  function logEntries(day){
+    var out=[];
+    Object.keys(day||{}).forEach(function(k){
+      if(k.charAt(0)==="_")return;var v=day[k];if(v!==true&&typeof v!=="number")return;
+      var m=findMeal(k),kc=typeof v==="number"?v:(m?m.kc:0);if(!kc)return;
+      out.push({tick:k,nm:m?m.nm:k,kc:kc,p:+(((day._p||{})[k])||0)});
+    });
+    (day&&day._x||[]).forEach(function(x,i){out.push({xi:i,nm:x.nm,kc:+x.kc||0,p:+x.p||0,rid:x.rid});});
+    return out;
+  }
   function renderMeals(){
-    var st=mealState(),day=st.day;
-    var ul=$("mealList");ul.innerHTML="";
-    if(!myMeals().length)ul.innerHTML='<li class="empty">No meals yet. Tap <b>Edit my meals</b> to add your own.</li>';
-    myMeals().forEach(function(m){
-      var li=document.createElement("li"),lab=document.createElement("label");
-      var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!day[m.id];
-      cb.addEventListener("change",function(){var s=mealState();s.day[m.id]=cb.checked?m.kc:false;
-        var pm=s.day._p||{};if(cb.checked&&m.p>0)pm[m.id]=m.p;else delete pm[m.id];
-        if(Object.keys(pm).length)s.day._p=pm;else delete s.day._p;saveDay(s);});
-      var mi=document.createElement("div");mi.className="mi";
-      mi.innerHTML='<span class="nm">'+esc(m.nm)+'</span>'+(m.ds?'<span class="ds">'+esc(m.ds)+'</span>':'');
-      var kc=document.createElement("span");kc.className="kc";kc.textContent=m.kc+" kcal"+(m.p>0?" · "+m.p+"g":"");
-      lab.appendChild(cb);lab.appendChild(mi);lab.appendChild(kc);li.appendChild(lab);ul.appendChild(li);
+    var st=mealState(),day=st.day,el=$("logList");el.innerHTML="";
+    var es=logEntries(day);
+    if(!es.length)el.innerHTML='<p class="empty">Nothing logged yet. Tap <b>+ Add meal</b>.</p>';
+    es.forEach(function(e){
+      var row=document.createElement("div");row.className="logrow";
+      row.innerHTML='<span class="lnm">'+esc(e.nm)+'</span><span class="lkc">'+e.kc+' kcal'+(e.p>0?' · '+e.p+'g':'')+'</span>';
+      var again=document.createElement("button");again.className="again";again.textContent="+1";again.setAttribute("aria-label","Log "+e.nm+" again");
+      again.addEventListener("click",function(){addExtra(e.nm,e.kc,e.p,e.rid);});
+      var del=document.createElement("button");del.className="del";del.textContent="×";del.setAttribute("aria-label","Remove "+e.nm);
+      del.addEventListener("click",function(){
+        var s=mealState();
+        if(e.tick){s.day[e.tick]=false;var pm=s.day._p||{};delete pm[e.tick];if(Object.keys(pm).length)s.day._p=pm;else delete s.day._p;}
+        else (s.day._x||[]).splice(e.xi,1);
+        saveDay(s);renderMeals();});
+      row.appendChild(again);row.appendChild(del);el.appendChild(row);
     });
     var sd=selDay(),past=sd!==todayISO();
     $("pastDay").hidden=!past;$("pastDayLbl").textContent=past?fmtDay(sd):"";
-    $("mealEyebrow").textContent=past?"Meals on "+fmtDay(sd)+" — tick what you ate":"Today's meals — tap as you eat";
-    renderExtras();updateFuel();
-    $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> Nov 30 → Feb 28. Tick meals or log what you ate to hit the target each day.</span>';
+    $("mealEyebrow").textContent=past?"Log for "+fmtDay(sd):"Today's log";
+    if(!$("pickWrap").hidden)renderPicker();
+    updateFuel();
+    $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> Nov 30 → Feb 28. Log what you eat to hit your target each day.</span>';
   }
   function updateFuel(){
     var G=goalForPerson(myName_(),selDay()),day=mealState().day,tot=dayTotal(day),pct=Math.min(100,Math.round(tot/G*100));
@@ -78,34 +95,54 @@
     var s=mealState();s.all[s.t]={};LS.set("wa-meals",s.all);renderMeals();pushMyDay();renderChallenge();
   });
 
-  /* ---------- off-plan log ---------- */
-  function renderExtras(){
-    var day=mealState().day,list=day._x||[],el=$("xList");el.innerHTML="";
-    list.forEach(function(x,i){
-      var row=document.createElement("div");row.className="entry";
-      row.innerHTML='<span>'+esc(x.nm)+'</span><span style="flex:1"></span><span class="mono" style="font-weight:600;color:var(--accent)">'+x.kc+' kcal'+(x.p>0?' · '+x.p+'g':'')+'</span>';
-      var del=document.createElement("button");del.className="del";del.setAttribute("aria-label","Remove "+x.nm);del.textContent="×";
-      del.addEventListener("click",function(){var s=mealState();(s.day._x||[]).splice(i,1);saveDay(s);renderExtras();});
-      row.appendChild(del);el.appendChild(row);
+  /* ---------- + Add meal: recipes + everything logged before ---------- */
+  // choices = my recipes, then every distinct meal from my whole log (most logged first, newest kcal)
+  function mealChoices(){
+    var seen={},out=[];
+    myMeals().forEach(function(m){var k=m.nm.toLowerCase();if(seen[k])return;seen[k]=1;out.push({nm:m.nm,kc:m.kc,p:+m.p||0,rid:m.id,recipe:true,n:0});});
+    var hist={},all=LS.get("wa-meals",{});
+    Object.keys(all).sort().forEach(function(d){
+      logEntries(all[d]).forEach(function(e){var k=e.nm.toLowerCase();var h=hist[k]||(hist[k]={nm:e.nm,n:0});h.n++;h.kc=e.kc;h.p=e.p;h.last=d;});
     });
-    var rc=$("xRecent");rc.innerHTML="";
-    LS.get("wa-recent",[]).forEach(function(r){
-      var b=document.createElement("button");b.className="chip";
-      b.innerHTML=esc(r.nm)+'<span class="mono">'+r.kc+'</span>';
-      b.addEventListener("click",function(){addExtra(r.nm,r.kc,r.p);});rc.appendChild(b);
+    LS.get("wa-recent",[]).forEach(function(r){var k=(r.nm||"").toLowerCase();if(k&&!hist[k])hist[k]={nm:r.nm,kc:+r.kc||0,p:+r.p||0,n:0,last:""};});
+    Object.keys(hist).map(function(k){return hist[k];})
+      .sort(function(a,b){return b.n-a.n||(b.last>a.last?1:b.last<a.last?-1:0);})
+      .forEach(function(h){var k=h.nm.toLowerCase();if(seen[k]||!(h.kc>0))return;seen[k]=1;out.push({nm:h.nm,kc:h.kc,p:h.p,n:h.n});});
+    return out;
+  }
+  function renderPicker(){
+    var q=($("pickQ").value||"").trim().toLowerCase(),el=$("pickList");el.innerHTML="";
+    var cs=mealChoices().filter(function(c){return !q||c.nm.toLowerCase().indexOf(q)>=0;});
+    if(!cs.length){el.innerHTML='<p class="empty">'+(q?"No match. Add it below as something new.":"No recipes or past meals yet. Add something new below.")+'</p>';return;}
+    cs.forEach(function(c){
+      var b=document.createElement("button");b.className="pick";b.setAttribute("role","listitem");
+      b.innerHTML='<span class="pnm">'+esc(c.nm)+'</span>'+(c.recipe?'<span class="tag">recipe</span>':'')+'<span class="pkc">'+c.kc+' kcal'+(c.p>0?' · '+c.p+'g':'')+'</span>';
+      b.addEventListener("click",function(){addExtra(c.nm,c.kc,c.p,c.rid);closePicker();});
+      el.appendChild(b);
     });
   }
-  function addExtra(nm,kc,p){
-    var e={nm:nm,kc:kc};if(p>0)e.p=p;
+  function openPicker(){$("pickWrap").hidden=false;$("addMealBtn").setAttribute("aria-expanded","true");$("pickQ").value="";renderPicker();}
+  function closePicker(){$("pickWrap").hidden=true;$("addMealBtn").setAttribute("aria-expanded","false");}
+  $("addMealBtn").addEventListener("click",function(){if($("pickWrap").hidden)openPicker();else closePicker();});
+  $("pickQ").addEventListener("input",renderPicker);
+  // kcal/protein are copied into the day at log time: editing a recipe later never changes history
+  function addExtra(nm,kc,p,rid){
+    var e={nm:nm,kc:kc};if(p>0)e.p=p;if(rid)e.rid=rid;
     var s=mealState();(s.day._x=s.day._x||[]).push(e);saveDay(s);
-    var rec=LS.get("wa-recent",[]).filter(function(r){return r.nm.toLowerCase()!==nm.toLowerCase();});
-    rec.unshift(e);LS.set("wa-recent",rec.slice(0,8));renderExtras();
+    var r={nm:nm,kc:kc};if(p>0)r.p=p;
+    var rec=LS.get("wa-recent",[]).filter(function(x){return x.nm.toLowerCase()!==nm.toLowerCase();});
+    rec.unshift(r);LS.set("wa-recent",rec.slice(0,8));renderMeals();
   }
   $("xAdd").addEventListener("click",function(){
     var nm=$("xName").value.trim(),kc=parseInt($("xKc").value,10);
     if(!nm){$("xName").focus();return;}if(isNaN(kc)||kc<1||kc>5000){$("xKc").focus();return;}
     var pg=parseInt($("xP").value,10);pg=(!isNaN(pg)&&pg>0&&pg<=300)?pg:0;
-    addExtra(nm,kc,pg);$("xName").value="";$("xKc").value="";$("xP").value="";
+    var rid=null;
+    if($("xSave").checked){
+      var ms=myMeals(),ex=ms.filter(function(m){return m.nm.toLowerCase()===nm.toLowerCase();})[0];
+      if(ex){rid=ex.id;}else{var o={id:"m"+Date.now().toString(36),nm:nm,kc:kc,ds:""};if(pg>0)o.p=pg;ms.push(o);LS.set("wa-mymeals",ms);rid=o.id;}
+    }
+    addExtra(nm,kc,pg,rid);$("xName").value="";$("xKc").value="";$("xP").value="";$("xSave").checked=false;closePicker();
   });
 
   /* ---------- meal editor ---------- */
@@ -114,7 +151,7 @@
     var el=$("edList");el.innerHTML="";
     draft.forEach(function(m,i){
       var d=document.createElement("div");d.className="ed";
-      d.innerHTML='<div class="xrow"><input type="text" class="tx" placeholder="Meal name" aria-label="Meal name"><input type="number" inputmode="numeric" min="0" max="5000" placeholder="kcal" aria-label="kcal"><input type="number" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)"><button class="del" aria-label="Remove meal">×</button></div><input type="text" class="tx" placeholder="Description (optional)" aria-label="Description" style="font-size:13px;padding:8px 12px">';
+      d.innerHTML='<div class="xrow"><input type="text" class="tx" placeholder="Recipe name" aria-label="Recipe name"><input type="number" inputmode="numeric" min="0" max="5000" placeholder="kcal" aria-label="kcal"><input type="number" inputmode="numeric" min="0" max="300" placeholder="prot g" aria-label="Protein grams (optional)"><button class="del" aria-label="Remove recipe">×</button></div><input type="text" class="tx" placeholder="Description (optional)" aria-label="Description" style="font-size:13px;padding:8px 12px">';
       var ins=d.querySelectorAll("input");
       ins[0].value=m.nm;ins[1].value=m.kc||"";ins[2].value=m.p||"";ins[3].value=m.ds||"";
       ins[0].addEventListener("input",function(){m.nm=ins[0].value;});
@@ -128,12 +165,12 @@
   $("edToggle").addEventListener("click",function(){
     var w=$("edWrap");w.hidden=!w.hidden;
     if(!w.hidden){draft=JSON.parse(JSON.stringify(myMeals()));if(!draft.length)draft.push({id:"m"+Date.now().toString(36),nm:"",kc:0,ds:""});renderEditor();}
+    $("edToggle").textContent=w.hidden?"Edit recipes":"Close editor";
   });
   $("edAdd").addEventListener("click",function(){draft.push({id:"m"+Date.now().toString(36),nm:"",kc:0,ds:""});renderEditor();});
   $("edSave").addEventListener("click",function(){
     var clean=draft.filter(function(m){return m.nm.trim()&&m.kc>0;}).map(function(m){var o={id:m.id,nm:m.nm.trim(),kc:m.kc,ds:(m.ds||"").trim()};if(m.p>0&&m.p<=300)o.p=m.p;return o;});
-    if(!clean.length){alertless("Add at least one meal with a name and kcal.");return;}
-    LS.set("wa-mymeals",clean);$("edWrap").hidden=true;renderMeals();
+    LS.set("wa-mymeals",clean);$("edWrap").hidden=true;$("edToggle").textContent="Edit recipes";renderEat();renderMeals();
   });
   function fillTargets(){
     $("tgKcal").value=hasOwnGoal()?myGoal():"";$("tgKcal").placeholder="shared: "+goalFor(todayISO());

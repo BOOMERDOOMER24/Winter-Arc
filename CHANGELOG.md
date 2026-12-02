@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first. Bump `APP_VERSION` (index.html) with every change to `css/` or `js/`.
 
+- **2026-12-02.2**: Meal log (Finn): a day is a list of entries; **+ Add meal** picks from recipes + everything logged before (search), **+1** logs again, **×** removes; "Something new" with *Save as recipe* replaces the off-plan field. Eat tab → **Recipes** (editor lives there). Same day format (`_x`, optional `rid`); old ticks still count. `tests/meal-log.test.js`.
 - **2026-12-02.1**: Refactor/split (#3): `index.html` → `css/app.css` + `js/` + `js/features/`, loader with `APP_VERSION`/`APP_FILES` (cache-busting), version in the footer, `ARCHITECTURE.md`, `tests/load.js`, `tests/smoke-tabs.test.js`. No behaviour change (identical DOM in every tab, all suites pass).
 - #15: Abort sync when a gist file can't be parsed (prevents board wipe).
 - #14: Edit calories on past days.

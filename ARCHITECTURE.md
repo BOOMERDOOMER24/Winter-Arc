@@ -12,10 +12,10 @@ js/goals.js              shared goal history + personal targets
 js/features/profile.js   personal profile (wa-profile) + header
 js/features/today.js     Today tab
 js/features/train.js     Train tab + split editor
-js/features/eat.js       Eat tab
+js/features/eat.js       Recipes tab (ids p-eat/t-eat): recipe list + food notes
 js/features/shop.js      Shop tab
 js/features/stats.js     Stats tab: profile, bodyweight, lifts, backup/restore
-js/features/meals.js     Meals tab: ticklist, off-plan log, meal editor, targets UI
+js/features/meals.js     Meals tab: day log, + Add meal picker, recipe editor, targets UI
 js/features/challenge.js challenge window, scoreboard, calendars
 js/sync.js               gist sync (board file + profiles file), account merge
 js/boot.js               startup (runs last)
@@ -40,15 +40,15 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | Key | Owner | Shape | Synced |
 |---|---|---|---|
 | `wa-profile` | profile | `{goalKg, note, split:[{t, ex:[{nm,rx,note}]}], eatNotes, shop:[{id,nm,pr}]}` | profiles (section) |
-| `wa-mymeals` | meals | `[{id, nm, kc, ds, p?}]` | profiles (section) |
-| `wa-meals` | meals | `{date: {mealId: kc, _x:[{nm,kc,p?}], _p:{mealId:g}}}` | profiles (per day) + board totals |
+| `wa-mymeals` | meals | **recipes** `[{id, nm, kc, ds, p?}]` | profiles (section) |
+| `wa-meals` | meals | `{date: {_x:[{nm, kc, p?, rid?}], mealId: kc, _p:{mealId:g}}}`: new logs only go to `_x` (`rid` = recipe id, kcal/protein copied at log time); `mealId: kc` / `_p` are old ticks, still counted | profiles (per day) + board totals |
 | `wa-mygoal` | goals | `[{from, kcal, ts}]` (kcal 0 = shared target) | profiles (section) |
 | `wa-myprotein` | goals | grams (0 = none) | profiles (section) |
 | `wa-weights` | stats | `[{d, w}]` | profiles (section) |
 | `wa-lifts` | stats | `{key: [{d, w, r}]}` (`key` = legacy id or `x:<name>`) | profiles (section) |
 | `wa-liftnames` | stats | `{key: name}` | profiles (section) |
 | `wa-shop` | shop | `{itemId: checked}` | profiles (section) |
-| `wa-recent` | meals | `[{nm, kc, p?}]` (max 8) | profiles (section) |
+| `wa-recent` | meals | `[{nm, kc, p?}]` (max 8); the picker reads the whole `wa-meals` history instead | profiles (section) |
 | `wa-rot` | today | next split day index | profiles (section) |
 | `wa-goalhist` | goals | shared goal history (mirror of gist `goalHistory`) | board file |
 | `wa-goal`, `wa-goal-ts` | goals | current shared goal + newest ts (legacy mirror) | board file |

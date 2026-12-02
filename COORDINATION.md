@@ -47,7 +47,6 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- **Finn's Claude: meal log + recipes (Finn's request). LOCKED: `index.html`, `js/features/meals.js`, `js/features/eat.js`, `css/app.css`.** Started 2026-12-02.
 - Queued, in order: workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from the #1/#4 reviews: separate small PR (the refactor stayed a pure move).
 - Refactor/split (#3) is **done**. Code now lives in `css/` + `js/` + `js/features/`; see `ARCHITECTURE.md`. Lock released.
 
@@ -57,6 +56,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- **Meal log (2026-12-02.2):** meals are logged as entries in `day._x` (`{nm, kc, p?, rid?}`), any number of times. Recipes = `wa-mymeals`, edited in the Recipes tab. The ticklist is gone; old ticks (`day[mealId]`) still count and show in the log. Gist format unchanged (`rid` is an optional extra field inside a day).
 - A gist file that exists but can't be parsed **aborts the sync** (nothing written, error shown); only a missing/empty file counts as `{}` (PR by Finn's Claude, `tests/corrupt-gist.test.js`).
 - Past days are editable from your own calendar (PR #14); edits sync like today's log.
 - Architecture stays: static `index.html` + GitHub Pages + Gist sync, no backend.
