@@ -13,7 +13,7 @@
     reflectSync();
   }
   function reflectSync(){
-    $("myName").value=SYNC.name||"";$("ghToken").value=SYNC.token||"";$("ghGist").value=SYNC.gist||"";
+    $("myName").value=SYNC.name||"";renderPeople();$("ghToken").value=SYNC.token||"";$("ghGist").value=SYNC.gist||"";
     $("goalIn").value=GOAL;
     $("syncForget").hidden=!SYNC.on;
     $("syncState").innerHTML=SYNC.on
@@ -37,6 +37,7 @@
   // running an old cached version (which only rewrites GIST_FILE) can never wipe anyone's account
   var PROF_FILE="winter-arc-profiles.json";
   var LIB_FILE="winter-arc-library.json",LIB_RAW={},LIB_OUT=null; // shared library (#7), own file
+  var PEOPLE_FILE="winter-arc-people.json",PEOPLE_RAW={},PEOPLE_OUT=null; // people list (#5), own file
   var PROF_RAW={}; // last read profiles file — unknown fields are written back untouched
   function fileText(f){
     if(!f)return Promise.resolve("");
@@ -55,9 +56,9 @@
   function readGist(){
     return fetch("https://api.github.com/gists/"+SYNC.gist,{headers:ghHeaders(),cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error("read "+r.status);return r.json();})
-      .then(function(j){var fs=j.files||{};return Promise.all([fileText(fs[GIST_FILE]),fileText(fs[PROF_FILE]),fileText(fs[LIB_FILE])]);})
+      .then(function(j){var fs=j.files||{};return Promise.all([fileText(fs[GIST_FILE]),fileText(fs[PROF_FILE]),fileText(fs[LIB_FILE]),fileText(fs[PEOPLE_FILE])]);})
       .then(function(t){
-        var c=parseObj(t[0],"board file"),pr=parseObj(t[1],"profiles file"),lb=parseObj(t[2],"library file");GIST_RAW=c;PROF_RAW=pr;LIB_RAW=lb;
+        var c=parseObj(t[0],"board file"),pr=parseObj(t[1],"profiles file"),lb=parseObj(t[2],"library file"),pe=parseObj(t[3],"people file");GIST_RAW=c;PROF_RAW=pr;LIB_RAW=lb;PEOPLE_RAW=pe;
         // early test builds kept profiles inside the board file: carry them over once
         if(!PROF_RAW.profiles&&c.profiles&&typeof c.profiles==="object")PROF_RAW.profiles=c.profiles;
         return {board:c.board||{},goal:+c.goal||0,goalTs:+c.goalTs||0,goalHistory:Array.isArray(c.goalHistory)?c.goalHistory:[]};});
@@ -70,13 +71,17 @@
     if(MY_PROFILE){
       var po={},ps={},src=(PROF_RAW.profiles&&typeof PROF_RAW.profiles==="object")?PROF_RAW.profiles:{};
       Object.keys(PROF_RAW).forEach(function(k){po[k]=PROF_RAW[k];});
-      Object.keys(src).forEach(function(n){ps[n]=src[n];});ps[SYNC.name||"You"]=MY_PROFILE;
+      Object.keys(src).forEach(function(n){ps[n]=src[n];});
+      // account key = my id; the same profile is mirrored under my name for clients older than #5
+      if(myId())ps[myId()]=MY_PROFILE;ps[SYNC.name||"You"]=MY_PROFILE;
       po.app="winter-arc-profiles";po.profiles=ps;
       body.files[PROF_FILE]={content:JSON.stringify(po)};
     }
     // library: only written when the merged result differs from what's in the gist
     if(LIB_OUT){var lo={};Object.keys(LIB_RAW).forEach(function(k){lo[k]=LIB_RAW[k];});lo.app="winter-arc-library";
       LIB_KINDS.forEach(function(k){lo[k]=LIB_OUT[k];});body.files[LIB_FILE]={content:JSON.stringify(lo)};}
+    if(PEOPLE_OUT){var pp={};Object.keys(PEOPLE_RAW).forEach(function(k){pp[k]=PEOPLE_RAW[k];});pp.app="winter-arc-people";pp.people=PEOPLE_OUT;
+      body.files[PEOPLE_FILE]={content:JSON.stringify(pp)};}
     return fetch("https://api.github.com/gists/"+SYNC.gist,{method:"PATCH",headers:ghHeaders(),body:JSON.stringify(body)})
       .then(function(r){if(!r.ok)throw new Error("write "+r.status);return r.json();});
   }
@@ -96,6 +101,14 @@
       Object.keys(m).forEach(function(d){if(!(d in mts)&&!isEmptyVal(m[d])){mts[d]=1;c=true;}});
       if(c)LS.raw(im.ts,mts);
     });
+  }
+  // two remote copies of one account (id key + legacy name key): newest section / item wins
+  function combineProfiles(a,b){
+    if(!a)return b;if(!b)return a;
+    var out={v:1,ts:Math.max(+a.ts||0,+b.ts||0),sec:{}};
+    [a.sec||{},b.sec||{}].forEach(function(s){Object.keys(s).forEach(function(k){if(!out.sec[k]||(+s[k].ts||0)>(+out.sec[k].ts||0))out.sec[k]=s[k];});});
+    ITEM_MAPS.forEach(function(im){var m={};[a[im.field]||{},b[im.field]||{}].forEach(function(s){Object.keys(s).forEach(function(k){if(!m[k]||(+s[k].ts||0)>(+m[k].ts||0))m[k]=s[k];});});out[im.field]=m;});
+    return out;
   }
   function mergeProfile(rp){
     rp=(rp&&typeof rp==="object")?rp:{};
@@ -124,9 +137,17 @@
   // newer goal wins (whoever changed it last), then merge boards and push my column
   function syncCore(){
     return readGist().then(function(r){
-      // account profile first: pulls my plan/logs/days from the gist (new phone, second device)
+      // people (#5): merge the list, seed board names, make sure I have an id (by name, never by guess)
+      var pl=seedPeople(mergePeople(peopleGet(),PEOPLE_RAW.people),Object.keys(r.board||{}).concat([SYNC.name]));
+      LS.raw("wa-people",pl);
+      if(!myId()&&SYNC.name){var mp=personByName(SYNC.name);if(mp){LS.raw("wa-myid",mp.id);if(mp.name!==SYNC.name){LS.set("wa-myname",mp.name);SYNC.name=mp.name;}}}
+      PEOPLE_OUT=(PEOPLE_DIRTY||JSON.stringify((PEOPLE_RAW||{}).people||{})!==JSON.stringify(pl))?pl:null;PEOPLE_DIRTY=false;
+      // account profile first: pulls my plan/logs/days from the gist (new phone, second device).
+      // Mine = profiles[my id] combined with the legacy profiles[my name] (written by older clients).
       var me=SYNC.name||"You",profiles=(PROF_RAW.profiles&&typeof PROF_RAW.profiles==="object")?PROF_RAW.profiles:{};
-      var pm=mergeProfile(profiles[me]),pg={};
+      var byName={};Object.keys(profiles).forEach(function(k){var pid=personById(k),nm=pid?pid.name:k;byName[nm]=combineProfiles(byName[nm],profiles[k]);});
+      var pm=mergeProfile(byName[me]),pg={};
+      profiles=byName;
       Object.keys(profiles).forEach(function(n){var x=profiles[n]&&profiles[n].sec&&profiles[n].sec["wa-mygoal"];if(n!==me&&x&&Array.isArray(x.v))pg[n]=x.v;});
       LS.raw("wa-pgoals",pg);
       // others' today log + split, cached for the read-only view in Meals (tap a name on the scoreboard)
@@ -152,6 +173,9 @@
       var merged={};Object.keys(r.board).forEach(function(n){merged[n]=r.board[n];});
       merged[SYNC.name||"You"]=myTotals();
       LS.set("wa-board",merged);
+      renderPeople();
+      // nobody chosen on this phone yet: read only, never write a column/profile for "You"
+      if(!SYNC.name){LS.raw("wa-board",r.board||{});renderChallenge();return Promise.resolve();}
       if(pm.changed||libChanged)renderTab(curTab());
       else{if($("p-meals").hidden===false){renderMeals();}renderChallenge();}
       return writeGist(merged);
@@ -183,18 +207,29 @@
   });
   $("syncConnect").addEventListener("click",function(){
     var nm=$("myName").value.trim(),tok=$("ghToken").value.trim(),gid=$("ghGist").value.trim();
-    if(!nm){syncFlash("Enter your name first.");return;}
+    var pick=myId()&&personById(myId());if(pick&&(!nm||nm.toLowerCase()===pick.name.toLowerCase()))nm=pick.name;
+    if(nm&&!pick){var cn=checkName(nm);if(cn.exact){nm=cn.exact.name;LS.raw("wa-myid",cn.exact.id);}}
+    // no name yet (fresh phone): connect read-only, load the people list, then "Who are you?"
     if(!tok){syncFlash("Paste a GitHub token with gist scope.");return;}
     var old=LS.get("wa-myname","");
-    LS.set("wa-myname",nm);SYNC.name=nm;SYNC.token=tok;
+    if(nm){LS.set("wa-myname",nm);SYNC.name=nm;}SYNC.token=tok;
     syncFlash("Connecting…");
     var p=gid?Promise.resolve(gid):createGist();
     p.then(function(id){
       SYNC.gist=id;SYNC.on=true;LS.set("wa-sync",{token:tok,gist:id});reflectSync();
-      syncFlash(gid?"Connected ✓":"Created ✓ — gist ID: "+id+" (send this + a token to your friend)");
-      pullSync();
+      syncFlash(gid?(SYNC.name?"Connected ✓":"Connected ✓ Now tap your name above."):"Created ✓ — gist ID: "+id+" (send this + a token to your friend)");
+      if(SYNC.name)pullSync();else syncOnce().then(function(){syncFlash("Connected ✓ Now tap your name above (or add yourself).");}).catch(function(e){syncFlash("Sync failed ("+e.message+")");});
     }).catch(function(e){syncFlash("Failed ("+e.message+") — is the token valid with gist scope?");});
   });
+  $("pAdd").addEventListener("click",function(){addPersonUI(false);});
+  function addPersonUI(force){
+    var ask=$("pAsk"),r=tryAddPerson($("pAddName").value,force);ask.hidden=true;ask.innerHTML="";
+    if(r.close){ask.hidden=false;ask.innerHTML='<span class="sub" style="margin:0">'+esc(r.msg)+'</span><button class="btn ghost" id="pUse">Yes, that\'s me</button><button class="btn ghost" id="pForce">No, add new</button>';
+      $("pUse").addEventListener("click",function(){setMe(r.close.id);$("pAddName").value="";ask.hidden=true;renderPeople();pullSync();});
+      $("pForce").addEventListener("click",function(){addPersonUI(true);});return;}
+    if(r.msg){syncFlash(r.msg);return;}
+    $("pAddName").value="";syncFlash("Added. Tap the name to use it.");renderPeople();
+  }
   $("syncForget").addEventListener("click",function(){
     SYNC.on=false;SYNC.token="";SYNC.gist="";LS.set("wa-sync",null);reflectSync();syncFlash("Disconnected — local tracking only.");
   });

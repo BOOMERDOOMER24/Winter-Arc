@@ -9,6 +9,7 @@ css/app.css              all styles
 js/core.js               storage (LS, sync stamps, SYNC_KEYS), $(), date helpers, esc()
 js/app.js                tabs: show(), renderTab(), curTab()
 js/goals.js              shared goal history + personal targets
+js/people.js             people list + account ids: peopleList, checkName (typo check), setMe, renderPeople
 js/library.js            shared libraries (recipes + workouts): libGet/libList/libPut/libDel, mergeLib
 js/features/profile.js   personal profile (wa-profile) + header
 js/features/today.js     Today tab
@@ -62,10 +63,12 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-pgoals` | goals | others' personal goal histories `{name: hist}` | cache (from profiles) |
 | `wa-sects-ts`, `wa-meals-ts`, `wa-sessions-ts` | core | change stamps per section / per item | local only |
 | `wa-sync` | sync | `{token, gist}` (**secret, never in the repo**) | local only |
-| `wa-myname` | sync | my board/account name | local only |
+| `wa-myname` | sync | my display name = my board key | local only |
+| `wa-myid` | people | my account id (key in `profiles`) | local only |
+| `wa-people` | people | copy of the people file `{id:{name, ts, del?}}` | **people file** (merged per id) |
 | `wa-tab`, `wa-liftsel` | app/stats | UI state | local only |
 
 `SYNC_KEYS` in `js/core.js` is the list of synced sections (newest whole section wins). `ITEM_MAPS` is the list of keys whose **items** merge one by one (meal days, sessions); use it when two devices may add items independently. Add a key there **and** here.
 
 ## Data registry: gist
-See `COORDINATION.md` → *Gist format* (`winter-arc-challenge.json`, `winter-arc-profiles.json`, `winter-arc-library.json`).
+See `COORDINATION.md` → *Gist format* (`winter-arc-challenge.json`, `winter-arc-profiles.json`, `winter-arc-library.json`, `winter-arc-people.json`).
