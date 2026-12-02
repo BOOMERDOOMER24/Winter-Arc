@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <!-- version + file list live in ONE place (bump APP_VERSION on every merge; ?v= busts the iOS cache) -->
-<script id="app-head">var APP_VERSION="2026-12-02.4";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/features/workout.js", "js/goals.js", "js/library.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
+<script id="app-head">var APP_VERSION="2026-12-02.5";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/features/workout.js", "js/goals.js", "js/library.js", "js/people.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
 
 <header>
   <div class="head-in">
@@ -143,7 +143,13 @@
       <p class="sub" style="margin-top:0" id="syncState"></p>
       <div class="field col" id="syncSetup">
         <div class="field col">
-          <label class="fl">Your name</label>
+          <label class="fl">Who are you? (tap your name)</label>
+          <div id="peopleBox"></div>
+          <div class="xrow" style="margin-top:6px"><input type="text" class="tx" id="pAddName" placeholder="New person, e.g. Deniz" aria-label="New person"><button class="btn ghost" id="pAdd">Add</button></div>
+          <div id="pAsk" class="field" hidden style="margin-top:6px;align-items:center"></div>
+        </div>
+        <div class="field col">
+          <label class="fl">Your name (only if you're not in the list yet)</label>
           <input type="text" id="myName" placeholder="e.g. Tim" aria-label="Your name" style="width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-family:var(--body);font-size:15px">
         </div>
         <div class="field col">
