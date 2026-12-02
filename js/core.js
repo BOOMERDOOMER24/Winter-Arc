@@ -10,7 +10,7 @@
   var SYNC_KEYS=["wa-profile","wa-mymeals","wa-mygoal","wa-myprotein","wa-weights","wa-lifts","wa-liftnames","wa-shop","wa-recent","wa-rot"];
   // key -> profile field + local stamp key. Items merge one by one, so two devices adding
   // different items between syncs both keep theirs. Delete an item = tombstone {del:true}.
-  var ITEM_MAPS=[{key:"wa-meals",field:"days",ts:"wa-meals-ts"},{key:"wa-sessions",field:"sessions",ts:"wa-sessions-ts"}];
+  var ITEM_MAPS=[{key:"wa-meals",field:"days",ts:"wa-meals-ts"},{key:"wa-sessions",field:"sessions",ts:"wa-sessions-ts"},{key:"wa-acts",field:"acts",ts:"wa-acts-ts"}];
   function itemMap(k){for(var i=0;i<ITEM_MAPS.length;i++)if(ITEM_MAPS[i].key===k)return ITEM_MAPS[i];return null;}
   function isEmptyVal(v){return v==null||(Array.isArray(v)&&!v.length)||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length);}
   var LS={get:function(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f;}catch(e){return f;}},

@@ -18,6 +18,8 @@ js/features/eat.js       Recipes tab (ids p-eat/t-eat): recipe list + food notes
 js/features/shop.js      Shop tab
 js/features/stats.js     Stats tab: profile, bodyweight, lift tracker (edit any set), workouts list, backup/restore
 js/features/workout.js   workout mode: live session on Today, sessions, liftSets()
+js/fit.js                .FIT reader (parseFit → session summaries; no dependencies, no GPS)
+js/features/activities.js .fit import + activity list in Stats
 js/features/meals.js     Meals tab: day log, + Add meal picker, recipe editor, targets UI
 js/features/challenge.js challenge window, scoreboard, calendars
 js/sync.js               gist sync (board file + profiles file), account merge
@@ -50,6 +52,7 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-weights` | stats | `[{d, w}]` | profiles (section) |
 | `wa-lifts` | stats | **manual** sets `{key: [{d, w, r}]}` (`key` = legacy id or `x:<name>`); the tracker reads these + `wa-sessions` via `liftSets(key)` | profiles (section) |
 | `wa-sessions` | workout | `{id: {id, d, t, ex:[{key, nm, sets:[{w, r}]}]}}`, delete = `{id, del:true}` | profiles (**per session**, `profile.sessions`) |
+| `wa-acts` | activities | `{id: {id, start, d, sport, km, moving_s, elapsed_s, kcal, hr_avg, hr_max, ascent_m}}`, id = `"a"+start`, delete = `{id, del:true}` | profiles (**per activity**, `profile.acts`) |
 | `wa-live` | workout | running session `{id, d, t, day, ex:[{key, nm, sets:[{w, r, done}]}]}` | **local only** (never synced) |
 | `wa-liftnames` | stats | `{key: name}` | profiles (section) |
 | `wa-shop` | shop | `{itemId: checked}` | profiles (section) |
@@ -61,7 +64,7 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-library` | library | local copy of the library file `{meals:{id:…}, workouts:{id:…}}` | **library file** (merged per entry) |
 | `wa-pview` | sync | others' today log + split `{name:{d, day, split}}` for the read-only view | cache (from profiles) |
 | `wa-pgoals` | goals | others' personal goal histories `{name: hist}` | cache (from profiles) |
-| `wa-sects-ts`, `wa-meals-ts`, `wa-sessions-ts` | core | change stamps per section / per item | local only |
+| `wa-sects-ts`, `wa-meals-ts`, `wa-sessions-ts`, `wa-acts-ts` | core | change stamps per section / per item | local only |
 | `wa-sync` | sync | `{token, gist}` (**secret, never in the repo**) | local only |
 | `wa-myname` | sync | my display name = my board key | local only |
 | `wa-myid` | people | my account id (key in `profiles`) | local only |
