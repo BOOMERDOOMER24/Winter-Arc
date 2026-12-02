@@ -9,6 +9,7 @@ css/app.css              all styles
 js/core.js               storage (LS, sync stamps, SYNC_KEYS), $(), date helpers, esc()
 js/app.js                tabs: show(), renderTab(), curTab()
 js/goals.js              shared goal history + personal targets
+js/library.js            shared libraries (recipes + workouts): libGet/libList/libPut/libDel, mergeLib
 js/features/profile.js   personal profile (wa-profile) + header
 js/features/today.js     Today tab
 js/features/train.js     Train tab + split editor
@@ -56,6 +57,8 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-goalhist` | goals | shared goal history (mirror of gist `goalHistory`) | board file |
 | `wa-goal`, `wa-goal-ts` | goals | current shared goal + newest ts (legacy mirror) | board file |
 | `wa-board` | sync | last read board `{name: {date: kcal\|true}}` | cache |
+| `wa-library` | library | local copy of the library file `{meals:{id:…}, workouts:{id:…}}` | **library file** (merged per entry) |
+| `wa-pview` | sync | others' today log + split `{name:{d, day, split}}` for the read-only view | cache (from profiles) |
 | `wa-pgoals` | goals | others' personal goal histories `{name: hist}` | cache (from profiles) |
 | `wa-sects-ts`, `wa-meals-ts`, `wa-sessions-ts` | core | change stamps per section / per item | local only |
 | `wa-sync` | sync | `{token, gist}` (**secret, never in the repo**) | local only |
@@ -65,4 +68,4 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 `SYNC_KEYS` in `js/core.js` is the list of synced sections (newest whole section wins). `ITEM_MAPS` is the list of keys whose **items** merge one by one (meal days, sessions); use it when two devices may add items independently. Add a key there **and** here.
 
 ## Data registry: gist
-See `COORDINATION.md` → *Gist format* (`winter-arc-challenge.json`, `winter-arc-profiles.json`).
+See `COORDINATION.md` → *Gist format* (`winter-arc-challenge.json`, `winter-arc-profiles.json`, `winter-arc-library.json`).

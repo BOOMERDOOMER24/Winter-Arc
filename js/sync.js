@@ -36,6 +36,7 @@
   // profiles live in their own file: a gist PATCH only touches the files it names, so a phone
   // running an old cached version (which only rewrites GIST_FILE) can never wipe anyone's account
   var PROF_FILE="winter-arc-profiles.json";
+  var LIB_FILE="winter-arc-library.json",LIB_RAW={},LIB_OUT=null; // shared library (#7), own file
   var PROF_RAW={}; // last read profiles file — unknown fields are written back untouched
   function fileText(f){
     if(!f)return Promise.resolve("");
@@ -54,9 +55,9 @@
   function readGist(){
     return fetch("https://api.github.com/gists/"+SYNC.gist,{headers:ghHeaders(),cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error("read "+r.status);return r.json();})
-      .then(function(j){var fs=j.files||{};return Promise.all([fileText(fs[GIST_FILE]),fileText(fs[PROF_FILE])]);})
+      .then(function(j){var fs=j.files||{};return Promise.all([fileText(fs[GIST_FILE]),fileText(fs[PROF_FILE]),fileText(fs[LIB_FILE])]);})
       .then(function(t){
-        var c=parseObj(t[0],"board file"),pr=parseObj(t[1],"profiles file");GIST_RAW=c;PROF_RAW=pr;
+        var c=parseObj(t[0],"board file"),pr=parseObj(t[1],"profiles file"),lb=parseObj(t[2],"library file");GIST_RAW=c;PROF_RAW=pr;LIB_RAW=lb;
         // early test builds kept profiles inside the board file: carry them over once
         if(!PROF_RAW.profiles&&c.profiles&&typeof c.profiles==="object")PROF_RAW.profiles=c.profiles;
         return {board:c.board||{},goal:+c.goal||0,goalTs:+c.goalTs||0,goalHistory:Array.isArray(c.goalHistory)?c.goalHistory:[]};});
@@ -73,6 +74,9 @@
       po.app="winter-arc-profiles";po.profiles=ps;
       body.files[PROF_FILE]={content:JSON.stringify(po)};
     }
+    // library: only written when the merged result differs from what's in the gist
+    if(LIB_OUT){var lo={};Object.keys(LIB_RAW).forEach(function(k){lo[k]=LIB_RAW[k];});lo.app="winter-arc-library";
+      LIB_KINDS.forEach(function(k){lo[k]=LIB_OUT[k];});body.files[LIB_FILE]={content:JSON.stringify(lo)};}
     return fetch("https://api.github.com/gists/"+SYNC.gist,{method:"PATCH",headers:ghHeaders(),body:JSON.stringify(body)})
       .then(function(r){if(!r.ok)throw new Error("write "+r.status);return r.json();});
   }
@@ -125,6 +129,15 @@
       var pm=mergeProfile(profiles[me]),pg={};
       Object.keys(profiles).forEach(function(n){var x=profiles[n]&&profiles[n].sec&&profiles[n].sec["wa-mygoal"];if(n!==me&&x&&Array.isArray(x.v))pg[n]=x.v;});
       LS.raw("wa-pgoals",pg);
+      // others' today log + split, cached for the read-only view in Meals (tap a name on the scoreboard)
+      var pv={},t0=todayISO();
+      Object.keys(profiles).forEach(function(n){if(n===me)return;var pp=profiles[n]||{},sec=pp.sec||{},dy=(pp.days||{})[t0];
+        pv[n]={d:t0,day:dy?dy.v:null,split:(sec["wa-profile"]&&sec["wa-profile"].v&&sec["wa-profile"].v.split)||[]};});
+      LS.raw("wa-pview",pv);
+      // shared library: union with the gist copy, newest entry wins; write back only if something changed
+      var lm=mergeLib(libGet(),LIB_RAW),libChanged=JSON.stringify(libGet())!==JSON.stringify(lm);
+      LS.raw("wa-library",lm);
+      LIB_OUT=LIB_KINDS.some(function(k){return JSON.stringify((LIB_RAW||{})[k]||{})!==JSON.stringify(lm[k]);})?lm:null;
       MY_PROFILE=pm.profile;
       // goals: union of both histories; a newer goal from an old-version phone becomes an entry
       saveHist(foldLegacy(mergeHist(GOAL_HIST,r.goalHistory),r.goal,r.goalTs));
@@ -139,7 +152,7 @@
       var merged={};Object.keys(r.board).forEach(function(n){merged[n]=r.board[n];});
       merged[SYNC.name||"You"]=myTotals();
       LS.set("wa-board",merged);
-      if(pm.changed)renderTab(curTab());
+      if(pm.changed||libChanged)renderTab(curTab());
       else{if($("p-meals").hidden===false){renderMeals();}renderChallenge();}
       return writeGist(merged);
     });

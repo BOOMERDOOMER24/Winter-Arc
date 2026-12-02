@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <!-- version + file list live in ONE place (bump APP_VERSION on every merge; ?v= busts the iOS cache) -->
-<script id="app-head">var APP_VERSION="2026-12-02.3";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/features/workout.js", "js/goals.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
+<script id="app-head">var APP_VERSION="2026-12-02.4";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/features/workout.js", "js/goals.js", "js/library.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
 
 <header>
   <div class="head-in">
@@ -56,6 +56,8 @@
   <section id="p-train" class="panel" role="tabpanel" aria-labelledby="t-train" hidden>
     <div id="trainView"></div>
     <div class="field" style="margin:4px 0 12px"><button class="btn ghost" id="trEdit">Edit my split</button></div>
+    <div id="libWoWrap"><p class="eyebrow">Shared workouts · everyone</p>
+    <div class="card pad" id="libWos"></div></div>
     <div id="trEditor" hidden>
       <div class="hint">One card per training day. Sets × reps go in the second box (e.g. <span class="mono">3 × 6–8</span>), notes are optional.</div>
       <div id="trDays"></div>
@@ -73,6 +75,8 @@
       <div id="edList"></div>
       <div class="field" style="margin-top:8px"><button class="btn ghost" id="edAdd">+ Add recipe</button><button class="btn" id="edSave">Save</button></div>
     </div>
+    <p class="eyebrow">Shared recipes · everyone</p>
+    <div class="card pad" id="libMeals"></div>
     <p class="eyebrow">My food notes</p>
     <div class="card pad">
       <textarea class="ta" id="eatNotes" rows="6" placeholder="Dinner rotation, tips, what to do on short days…" aria-label="Food notes" style="font-family:var(--body);font-size:14px"></textarea>
@@ -132,6 +136,7 @@
       <div class="cal" id="calGrid"></div>
       <p class="sub" style="margin-top:4px" id="calSub"></p>
     </div>
+    <div class="card pad" id="viewOther" hidden></div>
 
     <p class="eyebrow">Shared board setup</p>
     <div class="card pad">

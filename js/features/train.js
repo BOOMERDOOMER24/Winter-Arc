@@ -5,12 +5,29 @@
   /* ---------- TRAIN ---------- */
   function renderTrain(){
     var p=prof(),v=$("trainView");v.innerHTML="";
-    if(!p.split.length){v.innerHTML='<div class="hint">No training split yet. Tap <b>Edit my split</b> to add your days and exercises.</div>';return;}
+    renderLibWos();
+    if(!p.split.length){v.innerHTML='<div class="hint">No training split yet. Tap <b>Edit my split</b> to add your days and exercises, or copy one from the shared workouts below.</div>';return;}
     p.split.forEach(function(d,i){
       var c=document.createElement("div");c.className="card";
       var h='<h3><span class="daytag">DAY '+(i+1)+'</span> '+esc(d.t||"")+'</h3>';
       d.ex.forEach(function(e){h+='<div class="row"><span class="nm">'+esc(e.nm)+'</span>'+(e.rx?'<span class="rx">'+esc(e.rx)+'</span>':'')+(e.note?'<span class="note">'+esc(e.note)+'</span>':'')+'</div>';});
-      c.innerHTML=h;v.appendChild(c);
+      c.innerHTML=h;
+      var sb=document.createElement("button");sb.className="reset";sb.textContent="share with everyone";
+      sb.addEventListener("click",function(){libPut("workouts",libId("W"),{t:d.t||("Day "+(i+1)),ex:d.ex.map(function(e){return {nm:e.nm,rx:e.rx||"",note:e.note||""};})});sb.textContent="shared ✓";sb.disabled=true;renderLibWos();});
+      c.appendChild(sb);v.appendChild(c);
+    });
+  }
+  function renderLibWos(){
+    var el=$("libWos"),ls=libList("workouts");el.innerHTML="";
+    if(!ls.length){el.innerHTML='<p class="empty">Nothing shared yet. Tap <b>share with everyone</b> under one of your days.</p>';return;}
+    ls.forEach(function(wo){
+      var row=document.createElement("div");row.className="entry";
+      row.innerHTML='<span style="flex:1"><b>'+esc(wo.t||"Workout")+'</b> <span class="meta">· '+esc(wo.by||"?")+'</span><br><span class="meta">'+esc((wo.ex||[]).map(function(e){return e.nm;}).join(" · "))+'</span></span>';
+      var add=document.createElement("button");add.className="again";add.textContent="+ my split";add.setAttribute("aria-label","Copy "+(wo.t||"workout")+" into my split");
+      add.addEventListener("click",function(){var p=prof();p.split.push({t:wo.t||"",ex:(wo.ex||[]).map(function(e){return {nm:e.nm,rx:e.rx||"",note:e.note||""};})});saveProf(p);renderTrain();add.textContent="added ✓";add.disabled=true;});
+      var del=document.createElement("button");del.className="del";del.textContent="×";del.setAttribute("aria-label","Remove "+(wo.t||"workout")+" from the shared workouts");
+      del.addEventListener("click",function(){libDel("workouts",wo.id);renderLibWos();});
+      row.appendChild(add);row.appendChild(del);el.appendChild(row);
     });
   }
   var trDraft=[];

@@ -48,7 +48,20 @@
       cell.innerHTML='<span class="dn">'+d.slice(8).replace(/^0/,"")+'</span><span class="mk">'+(hit?"✓":(future?"":(kc?(kc/1000).toFixed(1)+"k":"·")))+'</span>';
       grid.appendChild(cell);
     });
+    renderViewOther(view,myName);
     var done=days.filter(function(d){return d<=t;}).length;
     $("calSub").textContent=(view===myName?"Your":view+"'s")+" calendar · Day "+Math.max(0,done)+" of "+days.length+" · "+(scores.filter(function(x){return x.n===view;})[0]||{c:0}).c+" hit · tap a name above to switch";
   }
 
+  // read-only look at someone else's today + plan (from the profiles file, cached at sync as wa-pview)
+  function renderViewOther(view,myName){
+    var box=$("viewOther");if(!box)return;
+    var pv=(LS.get("wa-pview",{})||{})[view];
+    if(view===myName||!pv){box.hidden=true;box.innerHTML="";return;}
+    box.hidden=false;
+    var es=pv.day&&pv.d===todayISO()?logEntries(pv.day):[],h='<h3>'+esc(view)+' · today</h3>';
+    h+=es.length?es.map(function(e){return '<div class="entry"><span style="flex:1">'+esc(e.nm)+'</span><span class="mono">'+e.kc+' kcal</span></div>';}).join(""):'<p class="empty">Nothing logged today yet.</p>';
+    h+='<h3 style="margin-top:12px">'+esc(view)+'\'s split</h3>';
+    h+=(pv.split||[]).length?pv.split.map(function(d,i){return '<div class="entry"><span><b>'+esc(d.t||("Day "+(i+1)))+'</b><br><span class="meta">'+esc((d.ex||[]).map(function(e){return e.nm+(e.rx?" "+e.rx:"");}).join(" · "))+'</span></span></div>';}).join(""):'<p class="empty">No split yet.</p>';
+    box.innerHTML=h+'<p class="sub" style="font-size:12px">View only · updates when you sync.</p>';
+  }

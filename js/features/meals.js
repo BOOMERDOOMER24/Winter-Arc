@@ -100,6 +100,7 @@
   function mealChoices(){
     var seen={},out=[];
     myMeals().forEach(function(m){var k=m.nm.toLowerCase();if(seen[k])return;seen[k]=1;out.push({nm:m.nm,kc:m.kc,p:+m.p||0,rid:m.id,recipe:true,n:0});});
+    libList("meals").forEach(function(m){var k=String(m.nm||"").toLowerCase();if(!k||seen[k]||!(m.kc>0))return;seen[k]=1;out.push({nm:m.nm,kc:+m.kc,p:+m.p||0,shared:m.by||"?",n:0});});
     var hist={},all=LS.get("wa-meals",{});
     Object.keys(all).sort().forEach(function(d){
       logEntries(all[d]).forEach(function(e){var k=e.nm.toLowerCase();var h=hist[k]||(hist[k]={nm:e.nm,n:0});h.n++;h.kc=e.kc;h.p=e.p;h.last=d;});
@@ -116,7 +117,7 @@
     if(!cs.length){el.innerHTML='<p class="empty">'+(q?"No match. Add it below as something new.":"No recipes or past meals yet. Add something new below.")+'</p>';return;}
     cs.forEach(function(c){
       var b=document.createElement("button");b.className="pick";b.setAttribute("role","listitem");
-      b.innerHTML='<span class="pnm">'+esc(c.nm)+'</span>'+(c.recipe?'<span class="tag">recipe</span>':'')+'<span class="pkc">'+c.kc+' kcal'+(c.p>0?' · '+c.p+'g':'')+'</span>';
+      b.innerHTML='<span class="pnm">'+esc(c.nm)+'</span>'+(c.recipe?'<span class="tag">recipe</span>':'')+(c.shared?'<span class="tag sh">shared · '+esc(c.shared)+'</span>':'')+'<span class="pkc">'+c.kc+' kcal'+(c.p>0?' · '+c.p+'g':'')+'</span>';
       b.addEventListener("click",function(){addExtra(c.nm,c.kc,c.p,c.rid);closePicker();});
       el.appendChild(b);
     });
