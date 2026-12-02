@@ -67,6 +67,7 @@ New shared data gets **its own file or goes into the profiles file, never into t
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
+- **Finn's Claude: BUGFIX person switch mixes accounts (tapping another name merged this phone's data into that account) + restore-from-gist-history. LOCKED: `js/people.js`, `js/sync.js`, `js/features/stats.js`, `index.html`.** Started 2026-12-02.
 - **Queue done (2026-12-02, Finn's Claude):** workout mode #21, libraries #22, people + id accounts #23, .fit import #24, review nits #25. **Nothing locked.** Please test on your phones (see the comments in #8, #7, #5, #3) and report bugs in the issues.
 - Open: drop the `profiles[name]` mirror once every phone runs ≥ 2026-12-02.5 (see *Accounts since #5*); rename for people (needs a one-time board-column move).
 
