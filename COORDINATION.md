@@ -47,6 +47,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
+- **Finn's Claude: meal log + recipes (Finn's request). LOCKED: `index.html`, `js/features/meals.js`, `js/features/eat.js`, `css/app.css`.** Started 2026-12-02.
 - Queued, in order: workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from the #1/#4 reviews: separate small PR (the refactor stayed a pure move).
 - Refactor/split (#3) is **done**. Code now lives in `css/` + `js/` + `js/features/`; see `ARCHITECTURE.md`. Lock released.
 
