@@ -63,15 +63,29 @@
       box.appendChild(c);
     });
   }
-  $("trEdit").addEventListener("click",function(){trDraft=JSON.parse(JSON.stringify(prof().split));if(!trDraft.length)trDraft.push({t:"",ex:[{nm:"",rx:"",note:""}]});
+  $("trEdit").addEventListener("click",function(){trDraft=JSON.parse(JSON.stringify(prof().split));
+    trDraft.forEach(function(d){d.ex.forEach(function(e){e._orig=e.nm;});}); // remember names to carry lift history on renameif(!trDraft.length)trDraft.push({t:"",ex:[{nm:"",rx:"",note:""}]});
     $("trEditor").hidden=false;$("trainView").hidden=true;$("trEdit").hidden=true;renderTrEditor();});
   function closeTr(){$("trEditor").hidden=true;$("trainView").hidden=false;$("trEdit").hidden=false;renderTrain();}
   $("trAddDay").addEventListener("click",function(){trDraft.push({t:"",ex:[{nm:"",rx:"",note:""}]});renderTrEditor();});
   $("trCancel").addEventListener("click",closeTr);
   $("trSave").addEventListener("click",function(){
     var p=prof();
+    // renamed exercises keep their lift history (manual sets + workout sessions move to the new name)
+    var keep={};trDraft.forEach(function(d){d.ex.forEach(function(e){if((e.nm||"").trim())keep[liftKey(e.nm)]=1;});});
+    trDraft.forEach(function(d){d.ex.forEach(function(e){var nm=(e.nm||"").trim();if(!e._orig||!nm)return;
+      var ok=liftKey(e._orig),nk=liftKey(nm);if(ok!==nk&&!keep[ok])renameLift(ok,nk,nm);});});
     p.split=trDraft.map(function(d){return {t:(d.t||"").trim(),ex:d.ex.filter(function(e){return (e.nm||"").trim();}).map(function(e){return {nm:e.nm.trim(),rx:(e.rx||"").trim(),note:(e.note||"").trim()};})};})
       .filter(function(d){return d.t||d.ex.length;});
     saveProf(p);closeTr();
   });
 
+  function renameLift(ok,nk,nm){
+    var l=LS.get("wa-lifts",{});if(l[ok]){l[nk]=(l[nk]||[]).concat(l[ok]).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});delete l[ok];LS.set("wa-lifts",l);}
+    var ss=LS.get("wa-sessions",{}),ch=false;
+    Object.keys(ss).forEach(function(id){var s=ss[id];if(!s||s.del||!s.ex)return;var hit=false;
+      var c=JSON.parse(JSON.stringify(s));c.ex.forEach(function(e){if(e.key===ok){e.key=nk;e.nm=nm;hit=true;}});if(hit){ss[id]=c;ch=true;}});
+    if(ch)LS.set("wa-sessions",ss);
+    var n=LS.get("wa-liftnames",{});delete n[ok];n[nk]=nm;LS.set("wa-liftnames",n);
+    if(LS.get("wa-liftsel","")===ok)LS.set("wa-liftsel",nk);
+  }

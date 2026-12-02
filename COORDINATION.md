@@ -67,8 +67,8 @@ New shared data gets **its own file or goes into the profiles file, never into t
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- **Finn's Claude is working through the whole queue, one PR each, in this order:** workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import → nits from the #1/#4 reviews. **LOCKED: `index.html`, `css/`, `js/`** until this line is removed (started 2026-12-02). Each PR gets a comment in its issue with how it works + what to test.
-- Refactor/split (#3) is **done**. Code now lives in `css/` + `js/` + `js/features/`; see `ARCHITECTURE.md`. Lock released.
+- **Queue done (2026-12-02, Finn's Claude):** workout mode #21, libraries #22, people + id accounts #23, .fit import #24, review nits #25. **Nothing locked.** Please test on your phones (see the comments in #8, #7, #5, #3) and report bugs in the issues.
+- Open: drop the `profiles[name]` mirror once every phone runs ≥ 2026-12-02.5 (see *Accounts since #5*); rename for people (needs a one-time board-column move).
 
 - Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
 

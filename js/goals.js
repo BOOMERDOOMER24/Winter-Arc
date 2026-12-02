@@ -6,6 +6,8 @@
      entries {from:"YYYY-MM-DD", kcal, ts}; merge = union keyed on "from", newest ts wins */
   var GOAL_SEED={from:"2026-11-30",kcal:3000,ts:0};
   function isoOfTs(ts){var d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  // a goal set before the challenge starts applies from the start date: its entry then has the same
+  // "from" as the seed and replaces it via the newer ts. That's intended; don't "fix" it.
   function clampFrom(d){return d<GOAL_SEED.from?GOAL_SEED.from:d;}
   function mergeHist(a,b){
     var m={};(a||[]).concat(b||[]).forEach(function(e){
