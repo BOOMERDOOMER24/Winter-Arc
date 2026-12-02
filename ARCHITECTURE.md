@@ -14,7 +14,8 @@ js/features/today.js     Today tab
 js/features/train.js     Train tab + split editor
 js/features/eat.js       Recipes tab (ids p-eat/t-eat): recipe list + food notes
 js/features/shop.js      Shop tab
-js/features/stats.js     Stats tab: profile, bodyweight, lifts, backup/restore
+js/features/stats.js     Stats tab: profile, bodyweight, lift tracker (edit any set), workouts list, backup/restore
+js/features/workout.js   workout mode: live session on Today, sessions, liftSets()
 js/features/meals.js     Meals tab: day log, + Add meal picker, recipe editor, targets UI
 js/features/challenge.js challenge window, scoreboard, calendars
 js/sync.js               gist sync (board file + profiles file), account merge
@@ -45,7 +46,9 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-mygoal` | goals | `[{from, kcal, ts}]` (kcal 0 = shared target) | profiles (section) |
 | `wa-myprotein` | goals | grams (0 = none) | profiles (section) |
 | `wa-weights` | stats | `[{d, w}]` | profiles (section) |
-| `wa-lifts` | stats | `{key: [{d, w, r}]}` (`key` = legacy id or `x:<name>`) | profiles (section) |
+| `wa-lifts` | stats | **manual** sets `{key: [{d, w, r}]}` (`key` = legacy id or `x:<name>`); the tracker reads these + `wa-sessions` via `liftSets(key)` | profiles (section) |
+| `wa-sessions` | workout | `{id: {id, d, t, ex:[{key, nm, sets:[{w, r}]}]}}`, delete = `{id, del:true}` | profiles (**per session**, `profile.sessions`) |
+| `wa-live` | workout | running session `{id, d, t, day, ex:[{key, nm, sets:[{w, r, done}]}]}` | **local only** (never synced) |
 | `wa-liftnames` | stats | `{key: name}` | profiles (section) |
 | `wa-shop` | shop | `{itemId: checked}` | profiles (section) |
 | `wa-recent` | meals | `[{nm, kc, p?}]` (max 8); the picker reads the whole `wa-meals` history instead | profiles (section) |
@@ -54,12 +57,12 @@ tests/                   jsdom suites; tests/load.js runs the app files like the
 | `wa-goal`, `wa-goal-ts` | goals | current shared goal + newest ts (legacy mirror) | board file |
 | `wa-board` | sync | last read board `{name: {date: kcal\|true}}` | cache |
 | `wa-pgoals` | goals | others' personal goal histories `{name: hist}` | cache (from profiles) |
-| `wa-sects-ts`, `wa-meals-ts` | core | change stamps per section / per day | local only |
+| `wa-sects-ts`, `wa-meals-ts`, `wa-sessions-ts` | core | change stamps per section / per item | local only |
 | `wa-sync` | sync | `{token, gist}` (**secret, never in the repo**) | local only |
 | `wa-myname` | sync | my board/account name | local only |
 | `wa-tab`, `wa-liftsel` | app/stats | UI state | local only |
 
-`SYNC_KEYS` in `js/core.js` is the list of synced sections; add a key there **and** here.
+`SYNC_KEYS` in `js/core.js` is the list of synced sections (newest whole section wins). `ITEM_MAPS` is the list of keys whose **items** merge one by one (meal days, sessions); use it when two devices may add items independently. Add a key there **and** here.
 
 ## Data registry: gist
 See `COORDINATION.md` → *Gist format* (`winter-arc-challenge.json`, `winter-arc-profiles.json`).

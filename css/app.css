@@ -213,3 +213,20 @@
   .pick .tag{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--good);background:var(--good-soft);padding:1px 6px;border-radius:5px}
   .savechk{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted);cursor:pointer}
   .savechk input{width:18px;height:18px;accent-color:var(--accent)}
+
+  /* workout mode */
+  .wo .wo-ex{border-top:1px solid var(--line);padding:10px 0 4px}
+  .wo .wo-h{display:flex;justify-content:space-between;align-items:center;font-family:var(--disp);font-size:15px}
+  .wo-set{display:flex;align-items:center;gap:4px;padding:5px 0}
+  .wo-set.done{opacity:.6}
+  .wo-n{font-family:var(--mono);font-size:11px;color:var(--faint);width:14px;text-align:center}
+  .wo-in{width:58px!important;padding:8px 4px!important;text-align:center;font-size:15px}
+  .wo-in.wo-r{width:44px!important}
+  .wo-u{font-family:var(--mono);font-size:11px;color:var(--faint);margin-right:6px}
+  .pm,.mvb{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;min-width:30px;height:34px;font-size:16px;font-weight:600;cursor:pointer;padding:0 6px}
+  .mvb{height:30px;min-width:26px;font-size:13px}
+  .mvb:disabled{opacity:.35}
+  .mv{display:flex;gap:3px}
+  .wo-ok{appearance:none;margin-left:auto;border:1.5px solid var(--line);background:var(--surface);color:var(--faint);border-radius:9px;width:38px;height:34px;font-size:16px;font-weight:700;cursor:pointer}
+  .wo-ok[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:#fff}
+  .le-open{appearance:none;border:0;background:none;color:var(--ink);font-size:13px;cursor:pointer;text-decoration:underline dotted var(--faint)}

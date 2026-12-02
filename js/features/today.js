@@ -5,7 +5,7 @@
   /* ---------- TODAY ---------- */
   function nextDay(){var n=prof().split.length||1;var r=+LS.get("wa-rot",0)||0;return ((r%n)+n)%n;}
   function renderToday(){
-    var p=prof();renderHeader();
+    var p=prof();renderHeader();renderLive();
     var nb=$("noteBanner");nb.hidden=!p.note;if(p.note)nb.innerHTML='<span>📌</span><span>'+esc(p.note)+'</span>';
     $("setupHint").hidden=!!(p.goalKg||p.split.length);
     var ws=LS.get("wa-weights",[]);
@@ -19,8 +19,8 @@
       $("dashGoal").textContent=ws.length?((p.goalKg-ws[ws.length-1].w>=0?"+":"")+(p.goalKg-ws[ws.length-1].w).toFixed(1)):"—";
     }else{$("dashGoal").textContent="—";$("dashGoalSub").textContent="set a goal in Stats";}
     var pills=$("dayPills");pills.innerHTML="";
-    if(!p.split.length){$("nextTitle").textContent="No split yet";$("nextList").textContent="Add your training days in the Train tab.";$("doneBtn").hidden=true;return;}
-    $("doneBtn").hidden=false;
+    if(!p.split.length){$("nextTitle").textContent="No split yet";$("nextList").textContent="Add your training days in the Train tab.";$("doneBtn").hidden=true;$("woStart").hidden=true;return;}
+    $("doneBtn").hidden=false;$("woStart").hidden=false;
     var nd=nextDay();
     p.split.forEach(function(d,i){var b=document.createElement("button");b.className="pill";b.textContent="Day "+(i+1);
       b.setAttribute("aria-pressed",i===nd?"true":"false");

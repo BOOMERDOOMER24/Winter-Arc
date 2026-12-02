@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <!-- version + file list live in ONE place (bump APP_VERSION on every merge; ?v= busts the iOS cache) -->
-<script id="app-head">var APP_VERSION="2026-12-02.2";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/goals.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
+<script id="app-head">var APP_VERSION="2026-12-02.3";var APP_FILES=["js/core.js", "js/app.js", "js/features/profile.js", "js/features/today.js", "js/features/train.js", "js/features/eat.js", "js/features/shop.js", "js/features/stats.js", "js/features/workout.js", "js/goals.js", "js/features/meals.js", "js/features/challenge.js", "js/sync.js", "js/boot.js"];document.write('<link rel="stylesheet" href="css/app.css?v='+APP_VERSION+'">');</script>
 
 <header>
   <div class="head-in">
@@ -36,15 +36,19 @@
       <div class="t"><div class="k">To goal</div><div class="v" id="dashGoal">—</div><div class="d" id="dashGoalSub">set a goal in Stats</div></div>
     </div>
 
+    <div class="card pad wo" id="woLive" hidden></div>
+    <div id="woNext">
     <p class="eyebrow">Next workout</p>
     <div class="card pad">
       <div class="pills" id="dayPills"></div>
       <h3 id="nextTitle" style="margin:12px 0 2px"></h3>
       <p class="sub" id="nextList"></p>
       <div class="field" style="margin-top:8px">
-        <button class="btn" id="doneBtn">Mark done ✓</button>
+        <button class="btn" id="woStart">Start workout ▶</button>
+        <button class="btn ghost" id="doneBtn">Mark done ✓</button>
         <button class="btn ghost" id="toTrain">Full plan →</button>
       </div>
+    </div>
     </div>
   </section>
 
@@ -204,8 +208,11 @@
         </div>
       </div>
       <div id="liftEntries" style="margin-top:8px"></div>
-      <p class="sub" style="margin-top:8px;font-size:12px">Est. 1RM shown per set — your real progress number. <span class="star">Green</span> = your best so far.</p>
+      <p class="sub" style="margin-top:8px;font-size:12px">Est. 1RM shown per set — your real progress number. <span class="star">Green</span> = your best so far. Tap a set to edit it.</p>
     </div>
+
+    <p class="eyebrow">Workouts</p>
+    <div class="card pad"><div id="woHist"></div></div>
 
     <p class="eyebrow">Backup &amp; revisit</p>
     <div class="card pad">

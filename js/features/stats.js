@@ -55,28 +55,56 @@
     prof().split.forEach(function(d){d.ex.forEach(function(e){var k=liftKey(e.nm);if(!seen[k]){seen[k]=1;opts.push([k,e.nm]);}});});
     var all=LS.get("wa-lifts",{});
     Object.keys(all).forEach(function(k){if(!seen[k]&&all[k]&&all[k].length){seen[k]=1;opts.push([k,LEGACY_LIFTS[k]||(LS.get("wa-liftnames",{})[k])||k.replace(/^x:/,"")]);}});
+    sessionsList().forEach(function(s){s.ex.forEach(function(e){if(!seen[e.key]){seen[e.key]=1;opts.push([e.key,e.nm]);}});});
     sel.innerHTML="";
     if(!opts.length){var o=document.createElement("option");o.value="";o.textContent="Add exercises in Train first";sel.appendChild(o);sel.disabled=true;return;}
     sel.disabled=false;
     opts.forEach(function(o){var e=document.createElement("option");e.value=o[0];e.textContent=o[1];sel.appendChild(e);});
     if(seen[cur])sel.value=cur;
   }
+  // sets come from finished workouts (wa-sessions) + manual sets saved here (wa-lifts); tap a set to edit/delete it
+  var LIFT_EDIT=null;
   function renderLifts(){
     var key=$("liftSel").value,el=$("liftEntries");el.innerHTML="";
     if(!key){el.innerHTML='<p class="empty">No exercises to track yet.</p>';return;}
-    var list=(LS.get("wa-lifts",{})[key])||[];
+    var list=liftSets(key);
     if(!list.length){el.innerHTML='<p class="empty">No sets logged for this lift yet.</p>';return;}
     var best=0;list.forEach(function(e){var o=e1rm(e.w,e.r);if(o>best)best=o;});
-    list.slice(-6).reverse().forEach(function(e,i){
-      var o=e1rm(e.w,e.r),row=document.createElement("div");
+    list.slice(-8).reverse().forEach(function(e){
+      var o=e1rm(e.w,e.r),row=document.createElement("div"),id=e.src+":"+(e.src==="m"?e.i:e.sid+":"+e.ei+":"+e.si);
       row.className="entry"+(o===best?" best":"");
-      row.innerHTML='<span class="meta">'+fmtDay(e.d)+'</span><span style="flex:1;text-align:center" class="mono">'+e.w+' kg × '+e.r+'</span><span class="e1">'+o+' e1RM</span>';
-      if(i===0){var del=document.createElement("button");del.className="del";del.setAttribute("aria-label","Delete latest");del.textContent="×";
-        del.addEventListener("click",function(){var a=LS.get("wa-lifts",{});(a[key]=a[key]||[]).pop();LS.set("wa-lifts",a);renderLifts();});row.appendChild(del);}
+      if(LIFT_EDIT===id){
+        row.innerHTML='<span class="meta">'+fmtDay(e.d)+'</span><input type="number" class="le-w" inputmode="decimal" step="0.5" min="0" value="'+e.w+'" aria-label="kg" style="width:76px"><input type="number" class="le-r" inputmode="numeric" min="1" value="'+e.r+'" aria-label="reps" style="width:64px"><button class="btn" data-le="save">Save</button><button class="del" data-le="del" aria-label="Delete set">×</button>';
+        row.querySelector('[data-le="save"]').addEventListener("click",function(){
+          var w=parseFloat(row.querySelector(".le-w").value),r=parseInt(row.querySelector(".le-r").value,10);
+          if(isNaN(w)||w<0||isNaN(r)||r<1)return;saveLiftSet(key,e,w,r);});
+        row.querySelector('[data-le="del"]').addEventListener("click",function(){saveLiftSet(key,e,0,0);});
+      }else{
+        row.innerHTML='<span class="meta">'+fmtDay(e.d)+'</span><button class="le-open mono" style="flex:1" aria-label="Edit set">'+e.w+' kg × '+e.r+'</button><span class="e1">'+o+' e1RM</span>';
+        row.querySelector(".le-open").addEventListener("click",function(){LIFT_EDIT=id;renderLifts();});
+      }
       el.appendChild(row);
     });
   }
-  $("liftSel").addEventListener("change",function(){LS.set("wa-liftsel",$("liftSel").value);renderLifts();});
+  function saveLiftSet(key,e,w,r){
+    if(e.src==="m"){var a=LS.get("wa-lifts",{}),l=a[key]||[];if(r>0)l[e.i]={d:e.d,w:w,r:r};else l.splice(e.i,1);a[key]=l;LS.set("wa-lifts",a);}
+    else editSessionSet(e.sid,e.ei,e.si,w,r);
+    LIFT_EDIT=null;renderLifts();renderWoHist();
+  }
+  function renderWoHist(){
+    var el=$("woHist");if(!el)return;el.innerHTML="";
+    var ss=sessionsList().slice(-10).reverse();
+    if(!ss.length){el.innerHTML='<p class="empty">No workouts yet. Start one on Today.</p>';return;}
+    ss.forEach(function(s){
+      var n=0;s.ex.forEach(function(e){n+=e.sets.length;});
+      var row=document.createElement("div");row.className="entry";
+      row.innerHTML='<span class="meta">'+fmtDay(s.d)+'</span><span style="flex:1">'+esc(s.t||"Workout")+'</span><span class="meta">'+s.ex.length+' ex · '+n+' sets</span>';
+      var del=document.createElement("button");del.className="del";del.textContent="×";del.setAttribute("aria-label","Delete workout "+fmtDay(s.d));
+      del.addEventListener("click",function(){deleteSession(s.id);renderWoHist();renderLifts();});
+      row.appendChild(del);el.appendChild(row);
+    });
+  }
+  $("liftSel").addEventListener("change",function(){LS.set("wa-liftsel",$("liftSel").value);LIFT_EDIT=null;renderLifts();});
   $("liftSave").addEventListener("click",function(){
     var w=parseFloat($("liftW").value),r=parseInt($("liftR").value,10),key=$("liftSel").value;
     if(!key)return;
@@ -88,7 +116,7 @@
   });
 
   /* ---------- BACKUP / EXPORT ---------- */
-  var BK_KEYS=["wa-weights","wa-lifts","wa-liftnames","wa-profile","wa-mymeals","wa-meals","wa-recent","wa-shop"];
+  var BK_KEYS=["wa-weights","wa-lifts","wa-liftnames","wa-profile","wa-mymeals","wa-meals","wa-recent","wa-shop","wa-sessions"];
   function allData(){var d={app:"winter-arc",v:2};BK_KEYS.forEach(function(k){d[k]=LS.get(k,null);});
     // v1 field names, so an older app version can still restore weights/lifts
     d.weights=d["wa-weights"]||[];d.lifts=d["wa-lifts"]||{};return d;}
