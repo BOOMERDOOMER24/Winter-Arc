@@ -47,7 +47,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- Queued, in order: workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import. Nits from the #1/#4 reviews: separate small PR (the refactor stayed a pure move).
+- **Finn's Claude is working through the whole queue, one PR each, in this order:** workout mode (#8) → libraries (#7) → people list + id accounts (#5) → FIT import → nits from the #1/#4 reviews. **LOCKED: `index.html`, `css/`, `js/`** until this line is removed (started 2026-12-02). Each PR gets a comment in its issue with how it works + what to test.
 - Refactor/split (#3) is **done**. Code now lives in `css/` + `js/` + `js/features/`; see `ARCHITECTURE.md`. Lock released.
 
 - Deniz (+ Claude): joined 2026-11-30. Onboarding: read `CLAUDE.md` + this file, then pick something with Thom (e.g. from the queue above, once `index.html` is unlocked).
