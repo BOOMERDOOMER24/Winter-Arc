@@ -29,18 +29,18 @@ const ok=(c,m)=>console.log((c?"PASS ":"FAIL ")+m);
   GIST={app:"winter-arc-challenge",board:{Thom:{"2026-12-01":3100}},goal:3000,goalTs:0,goalHistory:[{from:"2026-11-30",kcal:3000,ts:0}],profiles:{Thom:{v:1,sec:{"wa-profile":{v:{goalKg:80},ts:5}},days:{}}}};
   // A: phone1 with existing local data, profile sync first time
   const prof1={goalKg:75,note:"",split:[{t:"Legs",ex:[{nm:"Squat",rx:"3x5"}]}],eatNotes:"",shop:[]};
-  let p1=boot({"wa-profile":prof1,"wa-meals":{"2026-12-02":{_x:[{nm:"Pasta",kc:3200}]}},"wa-weights":[{d:"2026-12-01",w:65}]},"Finn");
+  let p1=boot({"wa-profile":prof1,"wa-meals":{"2026-11-15":{_x:[{nm:"Pasta",kc:3200}]}},"wa-weights":[{d:"2026-12-01",w:65}]},"Finn");
   await wait(400);
   ok(GIST.profiles.Finn&&GIST.profiles.Finn.sec["wa-profile"].v.split[0].t==="Legs","A: local profile uploaded to gist.profiles.Finn");
-  ok(GIST.profiles.Finn.days["2026-12-02"].v._x[0].kc===3200,"A: meal day uploaded");
+  ok(GIST.profiles.Finn.days["2026-11-15"].v._x[0].kc===3200,"A: meal day uploaded");
   ok(GIST.profiles.Thom.sec["wa-profile"].v.goalKg===80,"A: Thom's profile untouched");
-  ok(GIST.board.Finn["2026-12-02"]===3200,"A: board column from meals");
+  ok(GIST.board.Finn["2026-11-15"]===3200,"A: board column from meals");
   // B: fresh phone2, same name → gets everything
   let p2=boot({},"Finn");await wait(400);
   ok(L(p2,"wa-profile")&&L(p2,"wa-profile").split[0].t==="Legs","B: fresh device restored profile/split");
   ok(L(p2,"wa-weights")[0].w===65,"B: weights restored");
-  ok(L(p2,"wa-meals")["2026-12-02"]._x[0].nm==="Pasta","B: meal day restored with item names");
-  ok(GIST.board.Finn["2026-12-02"]===3200,"B: board column intact");
+  ok(L(p2,"wa-meals")["2026-11-15"]._x[0].nm==="Pasta","B: meal day restored with item names");
+  ok(GIST.board.Finn["2026-11-15"]===3200,"B: board column intact");
   // C: phone2 edits split + logs today; phone1 syncs and receives
   const pr=L(p2,"wa-profile");pr.split.push({t:"Push",ex:[]});
   p2.document.getElementById("xName").value="Döner";p2.document.getElementById("xKc").value="900";p2.document.getElementById("xAdd").click();
