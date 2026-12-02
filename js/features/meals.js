@@ -77,7 +77,7 @@
     $("mealEyebrow").textContent=past?"Log for "+fmtDay(sd):"Today's log";
     if(!$("pickWrap").hidden)renderPicker();
     updateFuel();
-    $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> Nov 30 → Feb 28. Log what you eat to hit your target each day.</span>';
+    $("chTitle").innerHTML='<span>🔥</span><span><b>'+myGoal()+' Challenge.</b> '+chLabel()+'. Log what you eat to hit your target each day.</span>';
   }
   function updateFuel(){
     var G=goalForPerson(myName_(),selDay()),day=mealState().day,tot=dayTotal(day),pct=Math.min(100,Math.round(tot/G*100));
