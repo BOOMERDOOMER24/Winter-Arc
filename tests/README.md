@@ -16,6 +16,7 @@ node tests/people.test.js
 node tests/fit.test.js
 node tests/nits.test.js
 node tests/challenge-window.test.js   # guard: the challenge stays open-ended
+node tests/switch-restore.test.js     # regression: switching person never mixes accounts
 node tests/smoke-tabs.test.js     # every tab + editors, no script errors
 ```
 Every PR that touches logic, sync or stored data runs all of them and says so in the PR description.

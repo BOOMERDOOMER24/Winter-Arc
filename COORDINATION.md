@@ -67,7 +67,6 @@ New shared data gets **its own file or goes into the profiles file, never into t
 **Main invariant, don't break it:** on every sync, days missing from local `wa-meals` are first restored from `board[myName]` in the gist; then `board[myName]` is rebuilt from that phone's own `wa-meals`. Other people's columns are taken from the gist unchanged.
 
 ## In progress
-- **Finn's Claude: BUGFIX person switch mixes accounts (tapping another name merged this phone's data into that account) + restore-from-gist-history. LOCKED: `js/people.js`, `js/sync.js`, `js/features/stats.js`, `index.html`.** Started 2026-12-02.
 - **Queue done (2026-12-02, Finn's Claude):** workout mode #21, libraries #22, people + id accounts #23, .fit import #24, review nits #25. **Nothing locked.** Please test on your phones (see the comments in #8, #7, #5, #3) and report bugs in the issues.
 - Open: drop the `profiles[name]` mirror once every phone runs ≥ 2026-12-02.5 (see *Accounts since #5*); rename for people (needs a one-time board-column move).
 
@@ -77,6 +76,7 @@ New shared data gets **its own file or goes into the profiles file, never into t
 - *(none right now)*
 
 ## Decisions
+- **Switching person (bugfix 2026-12-02.9):** a phone that already is someone only switches via *Switch person…* + confirm. A switch pushes the current person, **wipes all personal keys** (`personalKeys()` in `js/people.js`), then pulls the new person's account. **Never merge one person's local data into another account.** Stats → *Restore my account from an earlier version* rebuilds my account from a gist revision (stamped newer than everything, extra items tombstoned). Regression test: `tests/switch-restore.test.js`.
 - **Challenge is open-ended (Finn, 2026-12-02.8).** `CH_END = null` in `js/features/challenge.js`: scores count every day from 2026-11-30 to today, the calendar shows the last 13 weeks. **Don't set an end date or add code that assumes one without Finn + Thom agreeing in an issue first.** `tests/challenge-window.test.js` guards it.
 - **.fit import (2026-12-02.6):** Stats → Import .fit files (HealthFit/Garmin). Only the session summary is stored (`wa-acts`, synced per activity), never GPS. Id = start time, so re-importing doesn't duplicate.
 - **People (#5, 2026-12-02.5):** pick your name from the list (Meals → Shared board setup). Typed names are checked: same ignoring case → that person; 1 letter off (2 for names ≥ 6 letters) → "Did you mean …?", never merged automatically. A fresh phone without a name connects read-only until you pick.

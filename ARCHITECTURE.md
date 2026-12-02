@@ -20,6 +20,7 @@ js/features/stats.js     Stats tab: profile, bodyweight, lift tracker (edit any 
 js/features/workout.js   workout mode: live session on Today, sessions, liftSets()
 js/fit.js                .FIT reader (parseFit → session summaries; no dependencies, no GPS)
 js/features/activities.js .fit import + activity list in Stats
+js/features/recover.js   restore my account from an earlier gist revision (Stats → Backup)
 js/features/meals.js     Meals tab: day log, + Add meal picker, recipe editor, targets UI
 js/features/challenge.js challenge window (**open-ended, see the note at the top**), scoreboard, calendars
 js/sync.js               gist sync (board file + profiles file), account merge

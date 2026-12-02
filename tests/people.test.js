@@ -47,7 +47,7 @@ const G=(w,k)=>JSON.parse(w.localStorage.getItem(k));const J=f=>JSON.parse(FILES
   d.getElementById("pForce").click();await wait(1300);
   ok(Object.values(J(PE).people).some(p=>p.name==="Tom"),"'No, add new' adds Tom as a separate person");
   add("Deniz");await wait(1300);
-  ok(Object.values(J(PE).people).some(p=>p.name==="Deniz")&&[...d.querySelectorAll("#peopleBox [data-pid]")].length===4,"add Deniz → list of 4");
+  ok(Object.values(J(PE).people).some(p=>p.name==="Deniz")&&n.peopleList().length===4,"add Deniz → list of 4");
   // the first phone receives the new people
   f.document.dispatchEvent(new f.Event("visibilitychange"));await wait(500);
   ok(f.peopleList().length===4,"other phone gets the new people");

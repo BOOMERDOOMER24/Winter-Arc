@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first. Bump `APP_VERSION` (index.html) with every change to `css/` or `js/`.
 
+- **2026-12-02.9**: BUGFIX: tapping another person's name merged this phone's data into their account. Now: *Switch person…* + confirm; push → wipe personal data → pull. Connect with a different name is refused. New: Stats → *Restore my account from an earlier version* (gist history). `tests/switch-restore.test.js`.
 - **2026-12-02.8**: Challenge open-ended: `CH_END = null`, scores count every day from the start, calendar bounded to the last 13 weeks, banner "→ open-ended". Guard comment + `tests/challenge-window.test.js`.
 - **2026-12-02.7**: Review nits (#1/#4): backup includes goal history + personal targets; renaming an exercise carries its lift history (manual sets + sessions); goal refreshes on every render (app open past midnight); comment on the pre-start goal clamp. `tests/nits.test.js`.
 - **2026-12-02.6**: .fit import: dependency-free FIT reader (`js/fit.js`), Stats → Import .fit files, list with pace/speed/HR, synced per activity (`wa-acts`), dedupe by start time, no GPS stored. `tests/fit.test.js` (synthetic FIT file).
