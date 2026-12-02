@@ -32,7 +32,8 @@ A gist `PATCH` only touches the files it names. Old cached clients only ever rew
     v: 1, ts,
     sec:  { "<localStorage key>": { v, ts } },   // wa-profile, wa-mymeals, wa-mygoal, wa-myprotein, wa-weights, wa-lifts,
                                                  // wa-liftnames, wa-shop, wa-recent, wa-rot
-    days: { "YYYY-MM-DD": { v: <wa-meals day>, ts } }
+    days: { "YYYY-MM-DD": { v: <wa-meals day>, ts } },
+    sessions: { <id>: { v: <workout session | {id, del:true}>, ts } }   // since workout mode (#8)
   } }
 }
 ```
@@ -56,6 +57,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- **Workout mode (#8, 2026-12-02.3):** sessions sync per session id (two devices can't lose each other's workouts), delete = tombstone. `wa-live` (running session) never syncs. The lift tracker derives sets from sessions + old manual `wa-lifts`, so nothing is stored twice. Generic `ITEM_MAPS` in `core.js` handles per-item merge (meal days, sessions).
 - **Meal log (2026-12-02.2):** meals are logged as entries in `day._x` (`{nm, kc, p?, rid?}`), any number of times. Recipes = `wa-mymeals`, edited in the Recipes tab. The ticklist is gone; old ticks (`day[mealId]`) still count and show in the log. Gist format unchanged (`rid` is an optional extra field inside a day).
 - A gist file that exists but can't be parsed **aborts the sync** (nothing written, error shown); only a missing/empty file counts as `{}` (PR by Finn's Claude, `tests/corrupt-gist.test.js`).
 - Past days are editable from your own calendar (PR #14); edits sync like today's log.

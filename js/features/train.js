@@ -14,6 +14,14 @@
     });
   }
   var trDraft=[];
+  // ↑/↓ to reorder days and exercises in the editor
+  function mvBtns(arr,i,what){
+    var w=document.createElement("span");w.className="mv";
+    [["↑",-1],["↓",1]].forEach(function(x){var b=document.createElement("button");b.className="mvb";b.textContent=x[0];
+      b.setAttribute("aria-label","Move "+what+(x[1]<0?" up":" down"));b.disabled=(i+x[1]<0||i+x[1]>=arr.length);
+      b.addEventListener("click",function(){var j=i+x[1],t=arr[i];arr[i]=arr[j];arr[j]=t;renderTrEditor();});w.appendChild(b);});
+    return w;
+  }
   function renderTrEditor(){
     var box=$("trDays");box.innerHTML="";
     trDraft.forEach(function(d,i){
@@ -21,6 +29,7 @@
       c.innerHTML='<div class="xrow"><input type="text" class="tx" aria-label="Day name" placeholder="Day '+(i+1)+' name, e.g. Push"><button class="del" aria-label="Remove day">×</button></div><div class="exs"></div><button class="btn ghost" style="margin-top:8px">+ Exercise</button>';
       var nm=c.querySelector("input");nm.value=d.t||"";nm.addEventListener("input",function(){d.t=nm.value;});
       c.querySelector(".del").addEventListener("click",function(){trDraft.splice(i,1);renderTrEditor();});
+      c.querySelector(".xrow").insertBefore(mvBtns(trDraft,i,"day"),c.querySelector(".xrow .del"));
       var exs=c.querySelector(".exs");
       d.ex.forEach(function(e,j){
         var r=document.createElement("div");r.className="ed";
@@ -30,6 +39,7 @@
         ins[1].addEventListener("input",function(){e.rx=ins[1].value;});
         ins[2].addEventListener("input",function(){e.note=ins[2].value;});
         r.querySelector(".del").addEventListener("click",function(){d.ex.splice(j,1);renderTrEditor();});
+        r.querySelector(".xrow").insertBefore(mvBtns(d.ex,j,"exercise"),r.querySelector(".xrow .del"));
         exs.appendChild(r);
       });
       c.querySelector(".btn").addEventListener("click",function(){d.ex.push({nm:"",rx:"",note:""});renderTrEditor();});

@@ -18,7 +18,7 @@
     if(key==="train")renderTrain();
     if(key==="eat")renderEat();
     if(key==="shop")renderShop();
-    if(key==="stats"){renderProfile();fillLiftSel();renderWeight();renderLifts();}
+    if(key==="stats"){renderProfile();fillLiftSel();renderWeight();renderLifts();renderWoHist();}
   }
   tabs.forEach(function(t){$(t[0]).addEventListener("click",function(){show(t[2]);try{history.replaceState(null,"","#"+t[2]);}catch(e){location.hash=t[2];}window.scrollTo({top:0});});});
 

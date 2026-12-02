@@ -84,28 +84,36 @@
      ts wins; a device only ever writes its own profile. */
   function migrateStamps(){
     // data that existed before profile sync gets ts=1: beats "nothing in the gist", loses to any real edit
-    var sts=LS.get("wa-sects-ts",{}),mts=LS.get("wa-meals-ts",{}),ch=false;
+    var sts=LS.get("wa-sects-ts",{}),ch=false;
     SYNC_KEYS.forEach(function(k){if(!(k in sts)&&!isEmptyVal(LS.get(k,null))){sts[k]=1;ch=true;}});
-    var m=LS.get("wa-meals",{});Object.keys(m).forEach(function(d){if(!(d in mts)&&!isEmptyVal(m[d])){mts[d]=1;ch=true;}});
-    if(ch){LS.raw("wa-sects-ts",sts);LS.raw("wa-meals-ts",mts);}
+    if(ch)LS.raw("wa-sects-ts",sts);
+    ITEM_MAPS.forEach(function(im){
+      var mts=LS.get(im.ts,{}),m=LS.get(im.key,{}),c=false;
+      Object.keys(m).forEach(function(d){if(!(d in mts)&&!isEmptyVal(m[d])){mts[d]=1;c=true;}});
+      if(c)LS.raw(im.ts,mts);
+    });
   }
   function mergeProfile(rp){
     rp=(rp&&typeof rp==="object")?rp:{};
-    var rsec=rp.sec||{},rdays=rp.days||{},sts=LS.get("wa-sects-ts",{}),mts=LS.get("wa-meals-ts",{});
-    var out={v:1,sec:{},days:{}},changed=false;
+    var rsec=rp.sec||{},sts=LS.get("wa-sects-ts",{});
+    var out={v:1,sec:{}},changed=false;
     SYNC_KEYS.forEach(function(k){
       var lt=+sts[k]||0,lv=LS.get(k,null),r=rsec[k];
       if(r&&(+r.ts||0)>lt){LS.raw(k,r.v);sts[k]=+r.ts;out.sec[k]=r;changed=true;}
       else if(lt>0||!isEmptyVal(lv)){out.sec[k]={v:lv,ts:lt};}
       else if(r){out.sec[k]=r;}
     });
-    var meals=LS.get("wa-meals",{});
-    Object.keys(rdays).forEach(function(d){
-      var r=rdays[d];if(r&&(+r.ts||0)>(+mts[d]||0)){meals[d]=r.v;mts[d]=+r.ts;changed=true;}
+    // item maps (meal days → profile.days, sessions → profile.sessions): newest ts per item wins
+    ITEM_MAPS.forEach(function(im){
+      var ritems=rp[im.field]||{},mts=LS.get(im.ts,{}),items=LS.get(im.key,{}),c=false;out[im.field]={};
+      Object.keys(ritems).forEach(function(d){
+        var r=ritems[d];if(r&&(+r.ts||0)>(+mts[d]||0)){items[d]=r.v;mts[d]=+r.ts;c=true;}
+      });
+      Object.keys(items).forEach(function(d){if(!isEmptyVal(items[d])||mts[d])out[im.field][d]={v:items[d],ts:+mts[d]||0};});
+      if(c){LS.raw(im.key,items);changed=true;}
+      LS.raw(im.ts,mts);
     });
-    Object.keys(meals).forEach(function(d){if(!isEmptyVal(meals[d])||mts[d])out.days[d]={v:meals[d],ts:+mts[d]||0};});
-    if(changed){LS.raw("wa-meals",meals);}
-    LS.raw("wa-sects-ts",sts);LS.raw("wa-meals-ts",mts);
+    LS.raw("wa-sects-ts",sts);
     out.ts=Date.now();
     return {profile:out,changed:changed};
   }
