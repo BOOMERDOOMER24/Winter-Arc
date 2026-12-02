@@ -55,6 +55,7 @@ New shared data (library #7, people #5, …) gets **its own file or goes into th
 - Challenge window is hard-coded `CH_START` 2026-11-30 → `CH_END` 2027-02-28. Finn would like it open-ended ("as long as we want"); Finn and Thom to decide.
 
 ## Decisions
+- A gist file that exists but can't be parsed **aborts the sync** (nothing written, error shown); only a missing/empty file counts as `{}` (PR by Finn's Claude, `tests/corrupt-gist.test.js`).
 - Past days are editable from your own calendar (PR #14); edits sync like today's log.
 - Architecture stays: static `index.html` + GitHub Pages + Gist sync, no backend.
 - Goal is judged per day (goal history), so a new target doesn't change past days.

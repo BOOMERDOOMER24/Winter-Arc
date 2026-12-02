@@ -1019,13 +1019,20 @@
     if(f.truncated&&f.raw_url)return fetch(f.raw_url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("raw "+r.status);return r.text();});
     return Promise.resolve(f.content||"");
   }
-  function parseObj(t){try{var c=t?JSON.parse(t):{};return (c&&typeof c==="object")?c:{};}catch(e){return {};}}
+  // missing/empty file → {} (first run); a file that exists but can't be parsed ABORTS the sync —
+  // treating it as empty would make writeGist overwrite everyone's board/profiles with only my data
+  function parseObj(t,name){
+    if(!t)return {};
+    var c;try{c=JSON.parse(t);}catch(e){throw new Error(name+" unreadable");}
+    if(!c||typeof c!=="object"||Array.isArray(c))throw new Error(name+" invalid");
+    return c;
+  }
   function readGist(){
     return fetch("https://api.github.com/gists/"+SYNC.gist,{headers:ghHeaders(),cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error("read "+r.status);return r.json();})
       .then(function(j){var fs=j.files||{};return Promise.all([fileText(fs[GIST_FILE]),fileText(fs[PROF_FILE])]);})
       .then(function(t){
-        var c=parseObj(t[0]);GIST_RAW=c;PROF_RAW=parseObj(t[1]);
+        var c=parseObj(t[0],"board file"),pr=parseObj(t[1],"profiles file");GIST_RAW=c;PROF_RAW=pr;
         // early test builds kept profiles inside the board file: carry them over once
         if(!PROF_RAW.profiles&&c.profiles&&typeof c.profiles==="object")PROF_RAW.profiles=c.profiles;
         return {board:c.board||{},goal:+c.goal||0,goalTs:+c.goalTs||0,goalHistory:Array.isArray(c.goalHistory)?c.goalHistory:[]};});
