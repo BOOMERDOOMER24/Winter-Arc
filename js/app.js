@@ -12,6 +12,7 @@
   }
   function curTab(){for(var i=0;i<tabs.length;i++)if(!$(tabs[i][1]).hidden)return tabs[i][2];return "today";}
   function renderTab(key){
+    if(typeof goalFor==="function")GOAL=goalFor(todayISO()); // app left open past midnight → today's goal
     if(typeof renderHeader==="function")renderHeader();
     if(key==="today")renderToday();
     if(key==="meals"){renderMeals();renderChallenge();}
